@@ -70,6 +70,7 @@ body.playing #lobby{display:none}
 .gnum{font-size:11px;font-weight:800;color:var(--ac);opacity:.72;font-variant-numeric:tabular-nums}
 .gcnt{display:flex;flex-direction:column;gap:5px}
 .lfoot{margin-top:20px;text-align:center;font-size:12px;color:var(--muted)}
+#goal{flex:none;text-align:center;color:#86421A;background:#FFF1D5;padding:6px 4px;font-size:13px;font-weight:700}
 #shell{position:fixed;inset:0;width:100%;height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;background:#FFFDF9;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px);padding-bottom:env(safe-area-inset-bottom,0px);z-index:20}
 #pbar{flex:0 0 auto;padding-top:env(safe-area-inset-top,0px);background:#FFF9F0;border-bottom:1px solid var(--line);z-index:25}
 .pbi{height:var(--bar);display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 8px}
@@ -172,6 +173,7 @@ body.playing #lobby{display:none}
       </div>
     </div>
   </header>
+  <div id="goal" hidden role="status" aria-live="polite"></div>
   <div id="ibanner" hidden role="alert">
     <div id="ibtxt" class="ibtxt"></div>
     <div class="ibact"><button id="b-ibnew" type="button" class="mcta">开启新挑战</button><button id="b-ibcls" type="button" class="mcls" aria-label="关闭提示">×</button></div>
@@ -229,6 +231,7 @@ body.playing #lobby{display:none}
   const HEX12 = /^[0-9a-f]{12}$/;
   const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
   const hasBoard = isHttp && false;
+  const linkChallenge = isHttp && !hasBoard;
   const NS = 'http://www.w3.org/2000/svg';
   const list = Array.isArray(games) ? games.filter(g => g && typeof g.id === 'string') : [];
   const gmap = new Map(list.map(g => [g.id, g]));
@@ -252,6 +255,7 @@ body.playing #lobby{display:none}
 
   const frame = $('game'), shell = $('shell'), bmodal = $('bmodal'), cmodal = $('cmodal'), cbox = $('cbox'), toastEl = $('toast');
   const S = {
+    goal:null, localScore:null,
     sy:0, game:null, mSeq:0, rSeq:0, bSeq:0, mount:null, round:null,
     cid:'', invErr:'', me:'', rows:[], bLoad:false, bErr:'', bAct:'', sum:null, bCtrl:null, tId:0
   };
@@ -280,11 +284,12 @@ body.playing #lobby{display:none}
     clearTimeout(S.tId);
     S.tId = setTimeout(() => toastEl.classList.remove('on'), ms || 2400);
   }
-  function mkUrl(id, c) {
+  function mkUrl(id, c, goal = null) {
     const u = new URL(location.href);
     u.search = ''; u.hash = '';
     if (id) u.searchParams.set('g', id);
     if (id === STACK && c && HEX12.test(c)) u.searchParams.set('c', c);
+    if (linkChallenge && id === STACK && goal !== null) u.searchParams.set('goal', goal);
     return u.toString();
   }
   function syncUrl(u) { if (isHttp) try { history.replaceState(null, '', u); } catch (_) {} }
@@ -410,7 +415,7 @@ body.playing #lobby{display:none}
   function renderLobby() {
     $('epill').classList.toggle('off', !hasBoard);
     if (!hasBoard) document.querySelector('.lfoot').textContent = isHttp
-      ? '免注册 · 可分享单款游戏 · 本入口不提供好友榜'
+      ? '免注册 · 叠叠乐结束后可晒分挑战朋友 · 不同步好友榜'
       : '单机试玩 · 成绩仅在游戏内显示';
     $('epill-t').textContent = hasBoard ? '在线挑战' : (isHttp ? '单机试玩' : '离线模式');
     const fg = $('fgrid'), ag = $('agrid');
@@ -466,7 +471,24 @@ body.playing #lobby{display:none}
   function closeBoard() { bmodal.hidden = true; }
   function closeCopy() { cmodal.hidden = true; }
 
-  function openGame(id, rawC) {
+  // A shared goal is a friendly target. It never creates a verified score or a leaderboard entry.
+  function showScore(score = null) {
+    S.localScore = score;
+    const goal = S.goal, bar = $('goal');
+    const action = score === null ? '分享' : '晒分';
+    $('b-share').querySelector('span').textContent = action;
+    $('b-share').setAttribute('aria-label', score === null ? '分享链接' : '晒分挑战好友');
+    bar.hidden = goal === null && score === null;
+    if (bar.hidden) { bar.textContent = ''; return; }
+    if (score === null) bar.textContent = '好友挑战 · 目标 ' + goal + ' 分';
+    else if (goal === null) bar.textContent = '本局 ' + score + ' 分 · 点「晒分」邀请好友挑战';
+    else {
+      const verdict = score === goal ? '打平' : (score > goal ? '挑战成功' : '再来一局');
+      bar.textContent = '本局 ' + score + ' 分 · 目标 ' + goal + ' 分 · ' + verdict;
+    }
+  }
+
+  function openGame(id, rawC, rawGoal = '') {
     const g = gmap.get(id);
     if (!g) { toast('未找到对应游戏'); return; }
     if (!S.game) S.sy = window.scrollY || document.documentElement.scrollTop || 0;
@@ -479,6 +501,9 @@ body.playing #lobby{display:none}
     S.bLoad = false; S.bErr = ''; S.bAct = ''; S.sum = null;
 
     const stOn = g.id === STACK && hasBoard;
+    S.goal = linkChallenge && id === STACK && /^(0|[1-9][0-9]{0,2})$/.test(rawGoal)
+      && Number(rawGoal) <= OFF.length * 100 ? Number(rawGoal) : null;
+    showScore();
     $('b-share').hidden = !isHttp;
     $('ptitle').textContent = String(g.title || g.id);
     $('b-board').hidden = !stOn;
@@ -488,7 +513,7 @@ body.playing #lobby{display:none}
 
     const cleanC = stOn && typeof rawC === 'string' ? rawC.trim() : '';
     if (stOn && HEX12.test(cleanC)) S.cid = cleanC;
-    if (isHttp) syncUrl(mkUrl(g.id, stOn ? S.cid : ''));
+    if (isHttp) syncUrl(mkUrl(g.id, stOn ? S.cid : '', S.goal));
 
     mountFrame(getHtml(g));
     if (stOn) startRound(cleanC, Boolean(cleanC));
@@ -509,6 +534,7 @@ body.playing #lobby{display:none}
 
   function restartGame() {
     const g = S.game; if (!g) return;
+    showScore();
     const stOn = g.id === STACK && hasBoard;
     const keepC = stOn && !S.invErr && HEX12.test(S.cid) ? S.cid : '';
     abRound(S.round); ab(S.bCtrl); S.bCtrl = null;
@@ -735,9 +761,11 @@ body.playing #lobby{display:none}
     if (!isHttp) { toast('本地文件模式不可分享，请通过局域网或网址打开后分享', 3000); return; }
     if(hasBoard && g.id===STACK && !HEX12.test(S.cid)){ toast('挑战尚未就绪，请稍后再分享'); return; }
     const isCh = hasBoard && g.id === STACK && !S.invErr && HEX12.test(S.cid);
-    const url = mkUrl(g.id, isCh ? S.cid : '');
+    const target = S.localScore ?? S.goal;
+    const url = mkUrl(g.id, isCh ? S.cid : '', target);
     const title = isCh ? 'Dreamyard · 偏心叠叠乐挑战' : ('Dreamyard · ' + String(g.title || g.id));
-    const text = isCh ? '来 Dreamyard 挑战《偏心叠叠乐》同盘排行榜！' : ('来 Dreamyard 玩《' + String(g.title || g.id) + '》');
+    const text = target !== null ? '来《偏心叠叠乐》挑战 ' + target + ' 分！'
+      : isCh ? '来 Dreamyard 挑战《偏心叠叠乐》同盘排行榜！' : ('来 Dreamyard 玩《' + String(g.title || g.id) + '》');
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
       try { await navigator.share({ title, text, url }); toast('已调用系统分享'); return; }
       catch (e) { if (isAbort(e)) return; }
@@ -746,7 +774,7 @@ body.playing #lobby{display:none}
       try { await navigator.clipboard.writeText(url); toast(isCh ? '挑战邀请链接已复制' : '游戏链接已复制'); return; }
       catch (_) {}
     }
-    openCopy(url, isCh);
+    openCopy(url, isCh || target !== null);
   }
 
   window.addEventListener('message', e => {
@@ -755,7 +783,15 @@ body.playing #lobby{display:none}
     const d = e.data;
     if (d?.source==='dreamyard-game' && d.gameId===S.game.id && d.event==='request_switch') { leaveGame(); return; }
     if (!d || typeof d !== 'object' || d.source !== 'dy-play') return;
-    if (S.game.id !== STACK || !hasBoard) return;
+    if (S.game.id !== STACK) return;
+    if (!hasBoard) {
+      if (linkChallenge && d.event === 'start') showScore();
+      if (linkChallenge && d.event === 'finish') {
+        const result = evalStack(d.moves);
+        if (result.ok) showScore(result.score);
+      }
+      return;
+    }
 
     if (d.event === 'start') {
       if (!S.mount) return;
@@ -828,7 +864,7 @@ body.playing #lobby{display:none}
 
   renderLobby();
   const qs = new URLSearchParams(location.search), g0 = qs.get('g'), c0 = qs.get('c') || '';
-  if (g0 && gmap.has(g0)) openGame(g0, g0 === STACK ? c0 : '');
+  if (g0 && gmap.has(g0)) openGame(g0, g0 === STACK ? c0 : '', qs.get('goal') || '');
   else if (g0) toast('未找到指定游戏，已展示全部街机');
 })();
 </script>
