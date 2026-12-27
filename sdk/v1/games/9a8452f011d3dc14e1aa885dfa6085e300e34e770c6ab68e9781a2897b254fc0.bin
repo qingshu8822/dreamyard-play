@@ -1,0 +1,84 @@
+<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>踩准一拍</title>
+<style>header,footer{display:none!important}main{overflow:clip}
+*{box-sizing:border-box}html,body{margin:0;overscroll-behavior:none}body{background:#0a0e17;color:#f2f5f8;font:15px/1.45 system-ui,sans-serif;display:grid;place-items:center}
+button,a{color:inherit;font:inherit;cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent}button{background:none;border:0;padding:0}button:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:4px}button:active{transform:scale(.97)}
+main{--a:#bafd72;--bg:#172b28;width:min(100%,480px);min-height:min(560px,100dvh);height:100dvh;display:flex;flex-direction:column;padding: max(16px,env(safe-area-inset-top)) 20px max(14px,env(safe-area-inset-bottom));background:linear-gradient(180deg,var(--bg),#101724 72%);user-select:none;touch-action:none}
+header,footer,.line{display:flex;align-items:center;justify-content:space-between;gap:8px}header{font-size:13px;color:#c1cfd6;height:36px}header b{font-size:17px;color:white}header b:before{content:"";display:inline-block;width:9px;height:9px;background:var(--a);border-radius:50%;margin-right:8px;box-shadow:0 0 16px var(--a)}a{text-decoration:underline;text-underline-offset:4px}#count{font:600 14px monospace;color:var(--a)}.meta{margin:clamp(12px,4vh,46px) 0 8px}h1{font-size:clamp(26px,4.6vh,38px);letter-spacing:-.04em;margin:5px 0 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#kind{font-size:12px;letter-spacing:.08em;color:var(--a)}#hint{color:#d3dfeb;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#stage{flex:1;display:grid;place-items:center;min-height:150px;position:relative}#play{height:54px;border-radius:16px;width:100%;background:var(--a);color:#102033;font-size:18px;font-weight:750;text-align:center;line-height:54px;text-decoration:none}footer{padding-top:16px}footer button{min-width:56px;min-height:44px;border:1px solid #536073;border-radius:16px;font-size:22px}#rail{display:grid;place-items:center;flex:1;height:52px;color:#b8c3d1;font-size:13px;touch-action:none}#rail:before{content:'';width:48px;height:4px;border-radius:3px;background:#69768b}
+.ring{width:min(92%,38dvh,350px);aspect-ratio:1;position:relative;border-radius:50%;background:conic-gradient(from var(--begin),var(--a) var(--span),#33454b 0);display:grid;place-items:center;box-shadow:0 15px 64px #0004}.ring:before{content:'';position:absolute;inset:6%;border-radius:50%;background:radial-gradient(circle at top,#233e39,#0f1b23)}.arm{position:absolute;inset:0}.arm:before{content:'';position:absolute;top:-1%;left:48.8%;width:2.4%;height:8%;background:white;border-radius:20px;box-shadow:0 0 18px #fff9}.center{text-align:center;position:relative;font-size:14px;color:#c2d5d5}.center strong{display:block;color:white;font-size:clamp(44px,9vh,80px);line-height:1.25;font-variant-numeric:tabular-nums}.tiles{display:grid;grid-template-columns:repeat(3,1fr);width:min(96%,41dvh,374px);aspect-ratio:1;gap:9px}.tiles button{color:#ffdcc8;font-size:clamp(21px,4vh,34px);font-weight:650;background:#533b3d;border:1px solid #815755;border-radius:21%;font-variant-numeric:tabular-nums}.tiles button:disabled{background:#1c2533;color:#78828c;border-color:transparent}.tiles button.wrong{background:#c7384e}iframe{width:100%;height:100%;position:absolute;inset:0;border:0;border-radius:15px;background:#000}#msg{min-height:34px;text-align:center;font-size:14px;color:var(--a);margin-top:8px}
+[hidden]{display:none!important}@media(max-height:610px){main{padding-block:7px;height:auto;min-height:100dvh}.meta{margin:4px 0}h1{font-size:24px}#stage{min-height:39dvh}footer{padding-top:5px}#play{height:42px;line-height:42px}#msg{min-height:27px}.tiles{width:min(90%,37dvh)}}
+</style>
+<main id="root">
+<header><b>随手玩</b><a id="gallery" href="/" hidden>作品库</a><span id="count"></span></header>
+<div class="meta"><div id="kind"></div><h1 id="title"></h1><span id="hint"></span></div>
+<div id="stage"></div>
+<div id="msg" aria-live="polite"></div><button id="play" type="button"></button>
+<footer><button id="prev" aria-label="上一款">↑</button><div id="rail">在这里上滑换游戏</div><button id="next" aria-label="下一款">↓</button></footer>
+</main>
+<script>
+const gameRound = window.Dreamyard?.createRound();
+
+'use strict';
+const $=id=>document.getElementById(id);
+const root=$('root'),stage=$('stage'),act=$('play'),msg=$('msg');
+const games=[{mode:'dial',title:'踩准一拍',hint:'白色指针滑进绿区时，按下方按钮。'},{mode:'grid',title:'倒序九格',hint:'从 9 点到 1，看看你需要几秒。'}];
+let current=0, frame=0, nowGame, startY=null, lastWheel=-1000;
+const memory={};const get=k=>memory[k];
+const put=(k,v)=>{memory[k]=v};
+function show(i){
+ cancelAnimationFrame(frame); frame=0; current=(i+games.length)%games.length; nowGame=games[current];
+ const g=nowGame;stage.replaceChildren();msg.textContent=''; act.onclick=null;
+ $('count').textContent=String(current+1).padStart(2,'0')+' / '+String(games.length).padStart(2,'0');
+ $('kind').textContent=g.mode==='dial'?'节奏挑战':g.mode==='grid'?'观察挑战':'已发布  /  访客试玩';
+ $('title').textContent=g.title;$('hint').textContent=g.hint||('作者 · '+g.author);
+ root.style.setProperty('--a',g.mode==='grid'?'#ffbb91':'#bafd72');root.style.setProperty('--bg',g.mode==='grid'?'#3d282e':'#172b28');
+ if(g.mode==='dial')dial();else if(g.mode==='grid')grid();else remote(g);
+}
+function dial(){gameRound?.reset();
+ stage.innerHTML='<div class="ring" id="ring"><div class="arm" id="arm"></div><div class="center">连续命中<strong id="score">0</strong><span id="best"></span></div></div>';
+ let combo=0, angle=0, best=Number(get('combo'))||0, begin=44, span=86, last=performance.now();
+ const arm=$('arm'),ring=$('ring');
+ function update(){ring.style.setProperty('--begin',begin+'deg');ring.style.setProperty('--span',span+'deg');$('score').textContent=combo;$('best').textContent='最高 '+best}
+ function tick(t){angle=(angle+Math.min(Math.max(0,t-last),50)*Math.min(.31,.13+combo*.012))%360; last=t; arm.style.transform='rotate('+angle+'deg)';frame=requestAnimationFrame(tick)}
+ update();tick(last);act.textContent='现在命中';msg.textContent='盯住外圈的白线';
+ act.onclick=()=>{gameRound?.start();if((angle-begin+360)%360<=span){combo++;gameRound?.score(combo);if(combo>best){best=combo;put('combo',best)}msg.textContent='命中！再来一下';begin=(angle+95+Math.random()*94)%360;span=Math.max(34,86-combo*5)}
+ else {msg.textContent=combo?'这次连中 '+combo+' 下，继续挑战':'差一点，等它转进绿区';combo=0;span=86;gameRound?.score(0);gameRound?.reset();}update()}
+}
+function grid(){
+ const a=Array.from({length:9},(_,i)=>i+1);for(let i=8;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}
+ let expect=9,start=null;const el=document.createElement('div');el.className='tiles';stage.replaceChildren(el);
+ act.textContent='重新洗牌'; act.onclick=grid;msg.textContent=get('seconds')?'最快 '+get('seconds')+' 秒':'点 9 开始计时';
+ a.forEach(n=>{const b=document.createElement('button');b.textContent=n;el.appendChild(b);
+ b.onclick=()=>{if(n!==expect){b.classList.add('wrong');setTimeout(()=>b.classList.remove('wrong'),240);msg.textContent='下一个数字是 '+expect;return}
+ if(start===null)start=performance.now(); b.disabled=true;expect--;
+ if(expect===0){const time=((performance.now()-start)/1000).toFixed(2);const best=get('seconds');if(!best||Number(time)<Number(best))put('seconds',time); msg.textContent='完成！用时 '+time+' 秒';act.textContent='再来一局'}
+ else msg.textContent='接着点 '+expect}
+ })
+}
+
+show(0);window.__gameState=()=>({score:Number($('score')?.textContent)||document.querySelectorAll('.tiles :disabled').length,state:'playing'});
+window.addEventListener('DOMContentLoaded', () => window.Dreamyard?.ready(), {once: true});
+</script></html><!--
+MIT License
+
+Copyright (c) 2026 Abdul Hannan
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+-->

@@ -1,0 +1,3464 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>潮汐救援队</title>
+<style>
+  :root {
+    --ink: #17374b;
+    --ink-soft: #43687e;
+    --cream: #fff8ea;
+    --cream-deep: #f4e6c9;
+    --sand: #e6c792;
+    --coral: #ee5c4b;
+    --coral-dark: #c53e2f;
+    --gold: #f2b438;
+    --gold-dark: #c48617;
+    --teal: #189ab4;
+    --teal-deep: #0d5e7a;
+    --sea-bg: #0c4d66;
+    --wood: #7d4a2d;
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: linear-gradient(180deg, #0b4e68 0%, #147999 45%, #0e5a75 100%);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+  }
+  #app {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 35%, #27a7be 0%, #12718f 60%, #0b4c65 100%);
+    box-shadow: 0 0 36px rgba(4, 24, 36, 0.45);
+  }
+  /* Top nautical header */
+  .hud-top {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 8px 4px;
+    background: linear-gradient(180deg, rgba(10, 56, 76, 0.92), rgba(14, 72, 95, 0.78));
+    border-bottom: 1.5px solid rgba(255, 244, 214, 0.22);
+    z-index: 5;
+  }
+  .brand-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+  .brand-emblem {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    border-radius: 50%;
+    background: var(--cream);
+    border: 2px solid var(--coral);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.28);
+  }
+  .title-block {
+    min-width: 0;
+    line-height: 1.15;
+  }
+  .game-title {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--cream);
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.35);
+  }
+  .level-sub {
+    font-size: 10.5px;
+    color: #b7eef5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hud-pills {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: 0 0 auto;
+  }
+  .stat-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    height: 25px;
+    padding: 0 7px;
+    border-radius: 13px;
+    background: rgba(255, 248, 234, 0.94);
+    border: 1.5px solid var(--sand);
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--ink);
+    box-shadow: 0 2px 4px rgba(5, 30, 42, 0.25);
+  }
+  .stat-pill.warn {
+    background: #fff0ec;
+    border-color: var(--coral);
+    color: var(--coral-dark);
+    animation: pulseWarn 0.9s ease-in-out infinite;
+  }
+  @keyframes pulseWarn {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+  .btn-levels {
+    height: 26px;
+    padding: 0 8px;
+    border-radius: 13px;
+    border: 1.5px solid #ffd57e;
+    background: linear-gradient(180deg, #ffd166, #e89e24);
+    color: #3f2205;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    box-shadow: 0 2px 0 #a96c0e, 0 3px 6px rgba(0,0,0,0.22);
+  }
+  .btn-levels:active {
+    transform: translateY(1px);
+    box-shadow: 0 1px 0 #a96c0e;
+  }
+
+  /* One-line goal banner */
+  .goal-bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 4px 10px;
+    min-height: 26px;
+    background: linear-gradient(180deg, rgba(255, 247, 230, 0.96), rgba(244, 229, 198, 0.94));
+    border-bottom: 2px solid #d5b27a;
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #214257;
+    text-align: center;
+    line-height: 1.25;
+    box-shadow: 0 2px 6px rgba(6, 38, 52, 0.2);
+    z-index: 4;
+  }
+  .goal-tag {
+    flex: 0 0 auto;
+    font-size: 10px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 6px;
+    background: var(--teal);
+    color: #fff;
+  }
+
+  /* Main illustrated stage */
+  .stage-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    overflow: hidden;
+  }
+  #bayCanvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: pointer;
+  }
+
+  /* Floating causal toast */
+  .toast {
+    position: absolute;
+    left: 50%;
+    top: 8px;
+    transform: translate(-50%, -14px);
+    max-width: calc(100% - 20px);
+    padding: 6px 12px;
+    border-radius: 16px;
+    background: rgba(23, 55, 75, 0.94);
+    border: 1.5px solid #ffd57e;
+    color: #fff9ec;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 4px 12px rgba(4, 22, 34, 0.4);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s ease, transform 0.2s ease;
+    z-index: 12;
+  }
+  .toast.show {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  .toast.danger {
+    background: rgba(173, 39, 28, 0.96);
+    border-color: #ffd3c4;
+  }
+
+  /* Bottom wooden dock toolbar */
+  .dock-bar {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 5px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(180deg, #6f4228, #4e2d1a);
+    border-top: 2px solid #9e6a45;
+    box-shadow: 0 -3px 10px rgba(4, 20, 30, 0.35);
+    z-index: 6;
+  }
+  .dock-btn {
+    flex: 1 1 0;
+    height: 32px;
+    border-radius: 10px;
+    border: 1.5px solid #e7cca0;
+    background: linear-gradient(180deg, #fff9ec, #eddab7);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    box-shadow: 0 2px 0 #8d6840;
+    padding: 0 4px;
+    white-space: nowrap;
+  }
+  .dock-btn:active:not(:disabled) {
+    transform: translateY(1px);
+    box-shadow: 0 1px 0 #8d6840;
+  }
+  .dock-btn:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .dock-btn.hint-btn {
+    background: linear-gradient(180deg, #fff4d4, #f5cd73);
+    border-color: #f0b238;
+    color: #4d2c05;
+  }
+
+  /* Non-blocking bottom fail banner & center victory/modal sheets */
+  .fail-card {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    padding: 10px 11px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(255, 248, 236, 0.98), rgba(250, 234, 212, 0.98));
+    border: 2px solid var(--coral);
+    box-shadow: 0 8px 24px rgba(10, 26, 38, 0.45);
+    z-index: 18;
+    display: none;
+    animation: slideUp 0.22s cubic-bezier(0.2, 0.85, 0.3, 1.1);
+  }
+  .fail-card.open { display: block; }
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .fail-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .fail-badge {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: var(--coral);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 28px;
+  }
+  .fail-title {
+    font-size: 13px;
+    font-weight: 900;
+    color: var(--coral-dark);
+    line-height: 1.2;
+  }
+  .fail-reason {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: var(--ink);
+    margin-top: 2px;
+    line-height: 1.3;
+  }
+  .card-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .act-btn {
+    flex: 1 1 0;
+    height: 34px;
+    border-radius: 11px;
+    border: none;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+  }
+  .act-primary {
+    background: linear-gradient(180deg, #21b0c9, #13849c);
+    color: #fff;
+    box-shadow: 0 2.5px 0 #0a586b;
+  }
+  .act-primary:active { transform: translateY(1px); box-shadow: 0 1px 0 #0a586b; }
+  .act-warm {
+    background: linear-gradient(180deg, #ff7e5f, #e4503c);
+    color: #fff;
+    box-shadow: 0 2.5px 0 #a92e20;
+  }
+  .act-warm:active { transform: translateY(1px); box-shadow: 0 1px 0 #a92e20; }
+  .act-cream {
+    background: linear-gradient(180deg, #fffaf0, #ebd7b3);
+    color: var(--ink);
+    border: 1.5px solid #d7b680;
+    box-shadow: 0 2px 0 #b08b55;
+  }
+  .act-cream:active { transform: translateY(1px); box-shadow: 0 1px 0 #b08b55; }
+
+  /* Full overlay backdrop for Win / Level Select / Legend */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(7, 37, 52, 0.62);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    z-index: 25;
+  }
+  .overlay.open { display: flex; }
+  .sheet {
+    width: 100%;
+    max-width: 340px;
+    max-height: 92%;
+    overflow-y: auto;
+    border-radius: 20px;
+    background: linear-gradient(180deg, #fffbf2, #f5e5c6);
+    border: 2.5px solid #d5ab6c;
+    box-shadow: 0 14px 36px rgba(4, 24, 36, 0.55);
+    padding: 14px 14px 12px;
+    color: var(--ink);
+    animation: popIn 0.22s cubic-bezier(0.2, 0.85, 0.3, 1.15);
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.92); }
+    to { opacity: 1; transform: scale(1); }
+  }
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 10px;
+  }
+  .sheet-title {
+    font-size: 16px;
+    font-weight: 900;
+    color: var(--ink);
+  }
+  .close-x {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    border: 1.5px solid #d5b27a;
+    background: #fff8ea;
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+    line-height: 1;
+  }
+  .win-hero {
+    text-align: center;
+    margin-bottom: 10px;
+  }
+  .win-stars {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 4px 0 6px;
+  }
+  .win-sub {
+    font-size: 12px;
+    color: var(--ink-soft);
+    font-weight: 700;
+  }
+  .win-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+    margin: 10px 0 12px;
+  }
+  .metric-box {
+    background: rgba(255, 255, 255, 0.72);
+    border: 1.5px solid #e1c79a;
+    border-radius: 12px;
+    padding: 6px 4px;
+    text-align: center;
+  }
+  .metric-k {
+    font-size: 10px;
+    color: var(--ink-soft);
+    font-weight: 700;
+  }
+  .metric-v {
+    font-size: 14px;
+    font-weight: 900;
+    color: var(--ink);
+    margin-top: 2px;
+  }
+
+  /* Level Grid */
+  .lvl-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  .lvl-cell {
+    position: relative;
+    border-radius: 12px;
+    padding: 6px 2px 5px;
+    border: 1.5px solid #d5b47c;
+    background: linear-gradient(180deg, #fffdf8, #f2dfc0);
+    text-align: center;
+    cursor: pointer;
+    box-shadow: 0 2px 0 #bf9961;
+  }
+  .lvl-cell.current {
+    border-color: var(--teal);
+    background: linear-gradient(180deg, #e5fbff, #bceef7);
+    box-shadow: 0 2px 0 #13849c;
+  }
+  .lvl-cell.cleared {
+    border-color: #6ab578;
+    background: linear-gradient(180deg, #f1fff2, #d4f2d8);
+  }
+  .lvl-cell.locked {
+    opacity: 0.5;
+    cursor: not-allowed;
+    background: #e9dfd0;
+    box-shadow: none;
+  }
+  .lvl-num {
+    font-size: 14px;
+    font-weight: 900;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+  .lvl-name {
+    font-size: 9.5px;
+    color: var(--ink-soft);
+    font-weight: 700;
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .lvl-mini-stars {
+    font-size: 9px;
+    color: #e49c17;
+    letter-spacing: -1px;
+    margin-top: 1px;
+    min-height: 11px;
+  }
+
+  /* Legend items */
+  .legend-list {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    margin-bottom: 10px;
+  }
+  .legend-row {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 6px 8px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.7);
+    border: 1px solid #e4cca2;
+  }
+  .legend-ico {
+    width: 34px;
+    height: 28px;
+    flex: 0 0 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .legend-txt {
+    font-size: 11.5px;
+    line-height: 1.3;
+    color: var(--ink);
+  }
+  .legend-txt b { color: #0e4a63; }
+
+  @media (max-height: 460px) {
+    .hud-top { padding: 3px 6px; }
+    .brand-emblem { width: 22px; height: 22px; flex-basis: 22px; }
+    .game-title { font-size: 12px; }
+    .level-sub { font-size: 9.5px; }
+    .stat-pill { height: 22px; font-size: 10.5px; padding: 0 6px; }
+    .btn-levels { height: 23px; font-size: 10.5px; padding: 0 7px; }
+    .goal-bar { padding: 2.5px 8px; min-height: 22px; font-size: 10.5px; }
+    .dock-bar { padding: 4px 6px 4px; }
+    .dock-btn { height: 29px; font-size: 11px; }
+    .sheet { padding: 10px 11px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hud-top">
+    <div class="brand-wrap">
+      <div class="brand-emblem" aria-hidden="true">
+        <svg viewBox="0 0 28 28" width="22" height="22">
+          <circle cx="14" cy="14" r="10.5" fill="none" stroke="#ee5c4b" stroke-width="4.2"/>
+          <path d="M14 3.5V7.5M14 20.5V24.5M3.5 14H7.5M20.5 14H24.5" stroke="#fff8ea" stroke-width="3.2" stroke-linecap="round"/>
+          <circle cx="14" cy="14" r="5" fill="#9b6642"/>
+          <circle cx="12.2" cy="13.2" r="0.9" fill="#17374b"/>
+          <circle cx="15.8" cy="13.2" r="0.9" fill="#17374b"/>
+          <ellipse cx="14" cy="15.1" rx="2.2" ry="1.4" fill="#f7dec0"/>
+          <circle cx="14" cy="14.5" r="0.8" fill="#3a2114"/>
+        </svg>
+      </div>
+      <div class="title-block">
+        <div class="game-title">潮汐救援队</div>
+        <div class="level-sub" id="levelSub">第1/14关 · 碧湾启航</div>
+      </div>
+    </div>
+    <div class="hud-pills">
+      <div class="stat-pill" id="movesPill" title="剩余潮汐步数">
+        <svg viewBox="0 0 16 16" width="12" height="12"><path d="M2 10.5c2-2 4-2 6 0s4 2 6 0M2 6.5c2-2 4-2 6 0s4 2 6 0" fill="none" stroke="#189ab4" stroke-width="2" stroke-linecap="round"/></svg>
+        <span id="movesText">步 4</span>
+      </div>
+      <div class="stat-pill" id="rescuePill" title="救援进度">
+        <svg viewBox="0 0 16 16" width="12" height="12"><circle cx="8" cy="8" r="5.5" fill="none" stroke="#ee5c4b" stroke-width="2.4"/><circle cx="8" cy="8" r="2.2" fill="#9b6642"/></svg>
+        <span id="rescueText">0/3</span>
+      </div>
+      <button class="btn-levels" id="btnLevels" type="button">选关</button>
+    </div>
+  </header>
+
+  <div class="goal-bar" id="goalBar">
+    <span class="goal-tag" id="goalTag">目标</span>
+    <span id="goalText">点选船或海獭沿箭头出海，先清前路全员撤离</span>
+  </div>
+
+  <main class="stage-wrap" id="stageWrap">
+    <canvas id="bayCanvas"></canvas>
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <section class="fail-card" id="failCard" aria-live="assertive">
+      <div class="fail-head">
+        <div class="fail-badge">!</div>
+        <div>
+          <div class="fail-title" id="failTitle">航道受阻</div>
+          <div class="fail-reason" id="failReason">原因说明</div>
+        </div>
+      </div>
+      <div class="card-actions">
+        <button class="act-btn act-primary" id="btnFailUndo" type="button">↶ 撤销一步</button>
+        <button class="act-btn act-warm" id="btnFailRetry" type="button">↻ 重来本关</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="dock-bar">
+    <button class="dock-btn" id="btnUndo" type="button" disabled>↶ 撤销</button>
+    <button class="dock-btn" id="btnRetry" type="button">↻ 重来</button>
+    <button class="dock-btn hint-btn" id="btnHint" type="button">★ 提示</button>
+    <button class="dock-btn" id="btnLegend" type="button">? 图鉴</button>
+  </footer>
+
+  <!-- Victory Overlay -->
+  <div class="overlay" id="winOverlay">
+    <div class="sheet">
+      <div class="win-hero">
+        <div class="sheet-title" id="winTitle">碧湾撤离完成！</div>
+        <div class="win-stars" id="winStars"></div>
+        <div class="win-sub" id="winSub">全员安全驶入外海</div>
+      </div>
+      <div class="win-metrics">
+        <div class="metric-box"><div class="metric-k">用步</div><div class="metric-v" id="mMoves">3/4</div></div>
+        <div class="metric-box"><div class="metric-k">本轮最高关</div><div class="metric-v" id="mBest">1/14</div></div>
+        <div class="metric-box"><div class="metric-k">本轮得分</div><div class="metric-v" id="mScore">100</div></div>
+      </div>
+      <div class="card-actions" style="margin-bottom:8px;">
+        <button class="act-btn act-primary" id="btnNext" type="button">下一关 →</button>
+      </div>
+      <div class="card-actions">
+        <button class="act-btn act-cream" id="btnWinReplay" type="button">重玩本关</button>
+        <button class="act-btn act-cream" id="btnWinLevels" type="button">选关列表</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level Select Overlay -->
+  <div class="overlay" id="levelsOverlay">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">海湾航图 · 选关 (已解锁 <span id="unlockedNum">1</span>/14)</div>
+        <button class="close-x" id="btnCloseLevels" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="lvl-grid" id="lvlGrid"></div>
+      <div style="font-size:11px;color:#4a6b7f;text-align:center;font-weight:700;">
+        按本轮完成最高关卡计分（每关 100 分，上限 1400 分）
+      </div>
+    </div>
+  </div>
+
+  <!-- Legend Overlay -->
+  <div class="overlay" id="legendOverlay">
+    <div class="sheet">
+      <div class="sheet-head">
+        <div class="sheet-title">海湾救援图鉴</div>
+        <button class="close-x" id="btnCloseLegend" type="button" aria-label="关闭">×</button>
+      </div>
+      <div class="legend-list">
+        <div class="legend-row">
+          <div class="legend-ico">
+            <svg viewBox="0 0 36 28" width="34" height="26">
+              <circle cx="18" cy="14" r="10" fill="#2cc4cb" stroke="#fff8ea" stroke-width="2.5"/>
+              <circle cx="18" cy="14" r="5.8" fill="#9c643c"/>
+              <ellipse cx="18" cy="15.5" rx="2.8" ry="1.8" fill="#f7dec0"/>
+              <circle cx="16" cy="13" r="1" fill="#17374b"/><circle cx="20" cy="13" r="1" fill="#17374b"/>
+            </svg>
+          </div>
+          <div class="legend-txt"><b>救援海獭 / 红白救援艇</b>：必须全部安全出海；经过漂流小海獭时会顺路救上船。</div>
+        </div>
+        <div class="legend-row">
+          <div class="legend-ico">
+            <svg viewBox="0 0 36 28" width="34" height="26">
+              <rect x="3" y="6" width="30" height="16" rx="5" fill="#8d5533" stroke="#5a321a" stroke-width="2"/>
+              <rect x="8" y="9" width="9" height="10" rx="2" fill="#d9a66b"/>
+              <path d="M23 10l6 4-6 4z" fill="#ffd166"/>
+            </svg>
+          </div>
+          <div class="legend-txt"><b>木质货驳船</b>：可留港不必撤离；清走它耗 1 潮汐步数，<b>绝不能撞到漂流小海獭</b>！</div>
+        </div>
+        <div class="legend-row">
+          <div class="legend-ico">
+            <svg viewBox="0 0 36 28" width="34" height="26">
+              <circle cx="18" cy="15" r="9.5" fill="none" stroke="#ff6b35" stroke-width="4.2"/>
+              <path d="M18 5.5V9M18 21V24.5M8.5 15H12M24 15H27.5" stroke="#fff8ea" stroke-width="2.8"/>
+              <circle cx="18" cy="15" r="4.5" fill="#a86d42"/>
+              <circle cx="16.5" cy="14.3" r="0.9" fill="#17374b"/><circle cx="19.5" cy="14.3" r="0.9" fill="#17374b"/>
+            </svg>
+          </div>
+          <div class="legend-txt"><b>救生圈小海獭</b>：无法自游，必须让海獭或救援艇穿过它顺路救起。</div>
+        </div>
+        <div class="legend-row">
+          <div class="legend-ico">
+            <svg viewBox="0 0 36 28" width="34" height="26">
+              <rect x="3" y="4" width="30" height="20" rx="6" fill="#1da8be"/>
+              <path d="M9 14h16M19 8l6 6-6 6" fill="none" stroke="#e2fcff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div class="legend-txt"><b>换向水流</b>：船或海獭驶入后会顺水流箭头转向继续滑行。</div>
+        </div>
+        <div class="legend-row">
+          <div class="legend-ico">
+            <svg viewBox="0 0 36 28" width="34" height="26">
+              <circle cx="10" cy="14" r="7" fill="#f2b438" stroke="#fff8ea" stroke-width="2"/>
+              <polygon points="10,9.5 11.4,12.8 14.8,13 12.2,15.1 13,18.4 10,16.6 7,18.4 7.8,15.1 5.2,13 8.6,12.8" fill="#5b3405"/>
+              <rect x="21" y="9" width="12" height="10" rx="2" fill="#f2b438" stroke="#5b3405" stroke-width="1.6"/>
+              <path d="M23 11l8 6M23 17l8-6" stroke="#5b3405" stroke-width="1.8"/>
+            </svg>
+          </div>
+          <div class="legend-txt"><b>灯塔开关 / 闸门 / 分流标</b>：经过同色浮标可切换闸门开合，并旋转同色分流标方向。</div>
+        </div>
+      </div>
+      <button class="act-btn act-primary" id="btnLegendOk" type="button" style="width:100%;">明白了，开始救援</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const DELTA = {
+    N: [-1, 0],
+    S: [1, 0],
+    E: [0, 1],
+    W: [0, -1]
+  };
+  const DIR_ANGLE = {
+    E: 0,
+    S: Math.PI / 2,
+    W: Math.PI,
+    N: -Math.PI / 2
+  };
+
+  function makeUnit(id, kind, dir, bowR, bowC, len) {
+    const [dr, dc] = DELTA[dir];
+    const cells = [];
+    for (let i = 0; i < len; i++) {
+      cells.push([bowR - dr * i, bowC - dc * i]);
+    }
+    return { id, kind, dir, len, cells };
+  }
+
+  // 14 hand-crafted, cell-by-cell verified strategic levels
+  const LEVELS = [
+    {
+      id: 1,
+      name: '碧湾启航',
+      tag: '启航',
+      goal: '点选海獭或救援艇沿箭头出海，先让前方畅通',
+      rows: 5, cols: 5, movesLimit: 4, par: 3,
+      rocks: [[0,0],[0,4],[4,0],[4,4]],
+      units: [
+        makeUnit('o1', 'otter', 'E', 1, 2, 1),
+        makeUnit('r1', 'rescue', 'N', 2, 2, 2),
+        makeUnit('o2', 'otter', 'W', 3, 3, 1)
+      ],
+      pups: [], currents: [], switches: [], gates: [], diverters: []
+    },
+    {
+      id: 2,
+      name: '货驳让道',
+      tag: '步数',
+      goal: '潮汐步数有限！只移挡路的木货驳，别动角落那艘',
+      rows: 5, cols: 5, movesLimit: 4, par: 4,
+      rocks: [[0,0],[0,4],[4,4]],
+      units: [
+        makeUnit('b1', 'barge', 'E', 1, 2, 2),
+        makeUnit('r1', 'rescue', 'N', 2, 1, 2),
+        makeUnit('o1', 'otter', 'W', 3, 2, 1),
+        makeUnit('o2', 'otter', 'S', 2, 2, 1),
+        makeUnit('b2', 'barge', 'S', 3, 3, 2)
+      ],
+      pups: [], currents: [], switches: [], gates: [], diverters: []
+    },
+    {
+      id: 3,
+      name: '救生圈呼救',
+      tag: '救援',
+      goal: '先派救援队顺路接起救生圈小海獭，再放木货驳出海',
+      rows: 5, cols: 5, movesLimit: 4, par: 4,
+      rocks: [[0,0],[4,0],[4,4]],
+      units: [
+        makeUnit('r1', 'rescue', 'E', 1, 3, 2),
+        makeUnit('b1', 'barge', 'E', 2, 1, 2),
+        makeUnit('o1', 'otter', 'N', 3, 2, 1),
+        makeUnit('o2', 'otter', 'N', 3, 1, 1)
+      ],
+      pups: [{ id: 'p1', r: 2, c: 2 }],
+      currents: [], switches: [], gates: [], diverters: []
+    },
+    {
+      id: 4,
+      name: '双环交错',
+      tag: '顺序',
+      goal: '接齐两只漂流小海獭，留意勿在无关货驳上耗步',
+      rows: 5, cols: 5, movesLimit: 4, par: 4,
+      rocks: [[0,4],[4,0]],
+      units: [
+        makeUnit('r1', 'rescue', 'S', 2, 3, 2),
+        makeUnit('b1', 'barge', 'E', 3, 2, 2),
+        makeUnit('o1', 'otter', 'N', 4, 2, 1),
+        makeUnit('o2', 'otter', 'E', 4, 1, 1),
+        makeUnit('b2', 'barge', 'W', 0, 0, 2)
+      ],
+      pups: [{ id: 'p1', r: 1, c: 2 }, { id: 'p2', r: 3, c: 3 }],
+      currents: [], switches: [], gates: [], diverters: []
+    },
+    {
+      id: 5,
+      name: '碧潮暗流',
+      tag: '水流',
+      goal: '船驶入青色水流会自动转向，先清空转向后的航道',
+      rows: 5, cols: 5, movesLimit: 4, par: 4,
+      rocks: [[0,0],[2,4],[4,4]],
+      units: [
+        makeUnit('b1', 'barge', 'E', 0, 3, 2),
+        makeUnit('r1', 'rescue', 'E', 2, 2, 2),
+        makeUnit('o1', 'otter', 'N', 3, 1, 1),
+        makeUnit('o2', 'otter', 'W', 3, 3, 1)
+      ],
+      pups: [{ id: 'p1', r: 1, c: 3 }],
+      currents: [{ r: 2, c: 3, dir: 'N' }, { r: 1, c: 1, dir: 'E' }],
+      switches: [], gates: [], diverters: []
+    },
+    {
+      id: 6,
+      name: '洄湾折行',
+      tag: '连救',
+      goal: '借三段洄湾水流一次连救两只伙伴，别先动木货驳',
+      rows: 5, cols: 5, movesLimit: 4, par: 4,
+      rocks: [[0,3],[4,4]],
+      units: [
+        makeUnit('r1', 'rescue', 'W', 4, 1, 2),
+        makeUnit('o1', 'otter', 'E', 1, 2, 1),
+        makeUnit('b1', 'barge', 'E', 2, 2, 2),
+        makeUnit('o2', 'otter', 'S', 1, 1, 1),
+        makeUnit('b2', 'barge', 'W', 0, 1, 2)
+      ],
+      pups: [{ id: 'p1', r: 3, c: 2 }, { id: 'p2', r: 2, c: 3 }],
+      currents: [
+        { r: 1, c: 3, dir: 'S' },
+        { r: 3, c: 3, dir: 'W' },
+        { r: 3, c: 1, dir: 'S' }
+      ],
+      switches: [], gates: [], diverters: []
+    },
+    {
+      id: 7,
+      name: '点亮灯塔',
+      tag: '闸门',
+      goal: '穿过金色灯塔浮标可打开金色闸门，放行救援艇',
+      rows: 5, cols: 5, movesLimit: 4, par: 4,
+      rocks: [[0,4],[4,0],[4,4]],
+      units: [
+        makeUnit('b1', 'barge', 'W', 0, 1, 2),
+        makeUnit('o1', 'otter', 'N', 3, 2, 1),
+        makeUnit('r1', 'rescue', 'E', 2, 1, 2),
+        makeUnit('o2', 'otter', 'N', 3, 1, 1)
+      ],
+      pups: [{ id: 'p1', r: 2, c: 3 }],
+      currents: [],
+      switches: [{ r: 1, c: 2, color: 'gold' }],
+      gates: [{ r: 2, c: 4, color: 'gold', open: false }],
+      diverters: []
+    },
+    {
+      id: 8,
+      name: '别急着关门',
+      tag: '机关',
+      goal: '两船都会触发金浮标！闸门打开后立刻先送救援艇出港',
+      rows: 5, cols: 5, movesLimit: 5, par: 5,
+      rocks: [[0,0],[0,4],[4,0]],
+      units: [
+        makeUnit('o1', 'otter', 'N', 3, 2, 1),
+        makeUnit('r1', 'rescue', 'N', 3, 3, 2),
+        makeUnit('b1', 'barge', 'S', 3, 4, 2),
+        makeUnit('r2', 'rescue', 'E', 2, 1, 2),
+        makeUnit('o2', 'otter', 'S', 1, 1, 1)
+      ],
+      pups: [{ id: 'p1', r: 1, c: 3 }],
+      currents: [],
+      switches: [{ r: 2, c: 2, color: 'gold' }],
+      gates: [{ r: 0, c: 3, color: 'gold', open: false }],
+      diverters: []
+    },
+    {
+      id: 9,
+      name: '暗礁潮门',
+      tag: '进阶',
+      goal: '借水流撞响灯塔浮标开门，再一举救起两只小海獭',
+      rows: 6, cols: 6, movesLimit: 5, par: 5,
+      rocks: [[1,0],[4,0],[0,5],[5,5]],
+      units: [
+        makeUnit('b1', 'barge', 'W', 0, 2, 2),
+        makeUnit('o1', 'otter', 'E', 2, 1, 1),
+        makeUnit('r1', 'rescue', 'E', 4, 3, 2),
+        makeUnit('o2', 'otter', 'N', 5, 2, 1),
+        makeUnit('r2', 'rescue', 'W', 5, 3, 2),
+        makeUnit('b2', 'barge', 'E', 3, 1, 2)
+      ],
+      pups: [{ id: 'p1', r: 3, c: 4 }, { id: 'p2', r: 1, c: 4 }],
+      currents: [{ r: 2, c: 3, dir: 'N' }, { r: 4, c: 4, dir: 'N' }],
+      switches: [{ r: 1, c: 3, color: 'gold' }],
+      gates: [{ r: 0, c: 4, color: 'gold', open: false }],
+      diverters: []
+    },
+    {
+      id: 10,
+      name: '潮汐分流',
+      tag: '分流',
+      goal: '先触发金浮标把分流标转向下方，再让救援艇南下救伙伴',
+      rows: 6, cols: 6, movesLimit: 5, par: 5,
+      rocks: [[0,0],[0,5],[5,1],[5,5]],
+      units: [
+        makeUnit('b1', 'barge', 'S', 2, 0, 2),
+        makeUnit('o1', 'otter', 'W', 1, 4, 1),
+        makeUnit('r1', 'rescue', 'E', 2, 2, 2),
+        makeUnit('r2', 'rescue', 'N', 4, 2, 2),
+        makeUnit('o2', 'otter', 'E', 4, 1, 1)
+      ],
+      pups: [{ id: 'p1', r: 3, c: 3 }, { id: 'p2', r: 4, c: 3 }],
+      currents: [],
+      switches: [{ r: 1, c: 2, color: 'gold' }],
+      gates: [{ r: 5, c: 3, color: 'gold', open: false }],
+      diverters: [{ r: 2, c: 3, color: 'gold', dirs: ['E', 'S'], state: 0 }]
+    },
+    {
+      id: 11,
+      name: '双色灯塔',
+      tag: '双灯',
+      goal: '珊瑚闸门起初敞开！趁它关闭前先放东北救援艇出港',
+      rows: 6, cols: 6, movesLimit: 5, par: 5,
+      rocks: [[0,0],[0,5],[5,4],[5,5]],
+      units: [
+        makeUnit('r1', 'rescue', 'N', 2, 4, 2),
+        makeUnit('b1', 'barge', 'W', 2, 1, 2),
+        makeUnit('o2', 'otter', 'N', 4, 2, 1),
+        makeUnit('r2', 'rescue', 'S', 3, 3, 2),
+        makeUnit('o1', 'otter', 'E', 3, 1, 1),
+        makeUnit('b2', 'barge', 'W', 5, 2, 2)
+      ],
+      pups: [{ id: 'p1', r: 1, c: 4 }, { id: 'p2', r: 4, c: 4 }],
+      currents: [{ r: 4, c: 3, dir: 'E' }],
+      switches: [
+        { r: 1, c: 2, color: 'coral' },
+        { r: 3, c: 2, color: 'gold' }
+      ],
+      gates: [
+        { r: 0, c: 4, color: 'coral', open: true },
+        { r: 4, c: 5, color: 'gold', open: false }
+      ],
+      diverters: []
+    },
+    {
+      id: 12,
+      name: '礁心大营救',
+      tag: '切换',
+      goal: '先把分流转向东送走货驳，再切回向南派救援艇救伙伴',
+      rows: 6, cols: 6, movesLimit: 5, par: 5,
+      rocks: [[0,0],[0,5],[3,0]],
+      units: [
+        makeUnit('o1', 'otter', 'W', 1, 4, 1),
+        makeUnit('b1', 'barge', 'E', 2, 3, 2),
+        makeUnit('o2', 'otter', 'N', 5, 2, 1),
+        makeUnit('r1', 'rescue', 'E', 2, 1, 2),
+        makeUnit('r2', 'rescue', 'E', 5, 1, 2),
+        makeUnit('b2', 'barge', 'S', 4, 5, 2)
+      ],
+      pups: [{ id: 'p1', r: 3, c: 4 }, { id: 'p2', r: 4, c: 4 }],
+      currents: [],
+      switches: [{ r: 1, c: 2, color: 'gold' }],
+      gates: [],
+      diverters: [{ r: 2, c: 4, color: 'gold', dirs: ['S', 'E'], state: 0 }]
+    },
+    {
+      id: 13,
+      name: '潮汐交响',
+      tag: '复开',
+      goal: '巧用二次触发重开珊瑚闸门，别让金闸门提前合上',
+      rows: 6, cols: 6, movesLimit: 6, par: 6,
+      rocks: [[0,0],[5,0]],
+      units: [
+        makeUnit('b1', 'barge', 'W', 1, 1, 2),
+        makeUnit('o1', 'otter', 'W', 2, 4, 1),
+        makeUnit('o2', 'otter', 'N', 5, 2, 1),
+        makeUnit('r1', 'rescue', 'S', 1, 3, 2),
+        makeUnit('r2', 'rescue', 'N', 3, 4, 2),
+        makeUnit('o3', 'otter', 'E', 4, 1, 1),
+        makeUnit('b2', 'barge', 'N', 0, 5, 2)
+      ],
+      pups: [
+        { id: 'p1', r: 1, c: 4 },
+        { id: 'p2', r: 5, c: 4 },
+        { id: 'p3', r: 2, c: 0 }
+      ],
+      currents: [{ r: 5, c: 3, dir: 'E' }],
+      switches: [
+        { r: 2, c: 2, color: 'coral' },
+        { r: 4, c: 2, color: 'gold' }
+      ],
+      gates: [
+        { r: 0, c: 4, color: 'coral', open: true },
+        { r: 5, c: 5, color: 'gold', open: false }
+      ],
+      diverters: []
+    },
+    {
+      id: 14,
+      name: '满潮终章',
+      tag: '终章',
+      goal: '统筹双灯塔、分流与暗流，6 步内救出全部 3 只小海獭',
+      rows: 6, cols: 6, movesLimit: 6, par: 6,
+      rocks: [[0,0],[0,5],[5,0]],
+      units: [
+        makeUnit('o1', 'otter', 'W', 1, 5, 1),
+        makeUnit('b1', 'barge', 'E', 2, 3, 2),
+        makeUnit('o3', 'otter', 'W', 3, 3, 1),
+        makeUnit('r2', 'rescue', 'E', 4, 1, 2),
+        makeUnit('o2', 'otter', 'N', 5, 2, 1),
+        makeUnit('r1', 'rescue', 'E', 2, 1, 2),
+        makeUnit('b2', 'barge', 'S', 4, 5, 2)
+      ],
+      pups: [
+        { id: 'p1', r: 3, c: 4 },
+        { id: 'p2', r: 4, c: 4 },
+        { id: 'p3', r: 1, c: 4 }
+      ],
+      currents: [{ r: 4, c: 3, dir: 'N' }],
+      switches: [
+        { r: 1, c: 2, color: 'gold' },
+        { r: 3, c: 2, color: 'coral' }
+      ],
+      gates: [
+        { r: 0, c: 3, color: 'gold', open: false },
+        { r: 5, c: 4, color: 'coral', open: true }
+      ],
+      diverters: [{ r: 2, c: 4, color: 'gold', dirs: ['S', 'E'], state: 0 }]
+    }
+  ];
+
+  const TOTAL_LEVELS = LEVELS.length;
+
+  // Runtime game state
+  let unlockedLevel = Math.min(TOTAL_LEVELS, window.Dreamyard?.initialLevel ?? 1);
+  let currentLevel = unlockedLevel;
+  let sessionMaxCleared = 0;
+  let score = 0;
+  let runStarted = false;
+  const levelStars = {}; // in-memory star record for current session
+
+  let levelData = null;
+  let units = [];
+  let pups = [];
+  let gates = [];
+  let diverters = [];
+  let switches = [];
+  let currents = [];
+  let rocks = [];
+  let rockSet = new Set();
+
+  let status = 'playing'; // 'playing' | 'animating' | 'won' | 'failed' | 'all_clear'
+  let failReason = null;
+  let failIsFoul = false;
+  let movesUsed = 0;
+  let movesLimit = 4;
+  let bumps = 0;
+  let usedHint = false;
+  let history = [];
+  let moveLog = [];
+
+  // Visual & animation state
+  let anim = null;
+  let particles = [];
+  let ripples = [];
+  let floatingPopups = [];
+  let shakeMag = 0;
+  let highlightCell = null; // { r, c, color, ttl }
+  let hintUnitId = null;
+  let pressedUnitId = null;
+  let toastTimer = null;
+  let gateVisualOpen = []; // smooth 0..1 animation per gate
+  let diverterVisualAngle = []; // smooth angle per diverter
+  let clock = 0;
+  let lastTs = 0;
+
+  // Layout metrics
+  const layout = {
+    cssW: 320,
+    cssH: 288,
+    dpr: 1,
+    tileSize: 48,
+    boardX: 40,
+    boardY: 24,
+    boardW: 240,
+    boardH: 240
+  };
+
+  // DOM references
+  const canvas = document.getElementById('bayCanvas');
+  const ctx = canvas.getContext('2d');
+  const stageWrap = document.getElementById('stageWrap');
+  const elLevelSub = document.getElementById('levelSub');
+  const elMovesPill = document.getElementById('movesPill');
+  const elMovesText = document.getElementById('movesText');
+  const elRescueText = document.getElementById('rescueText');
+  const elGoalTag = document.getElementById('goalTag');
+  const elGoalText = document.getElementById('goalText');
+  const elToast = document.getElementById('toast');
+  const elFailCard = document.getElementById('failCard');
+  const elFailTitle = document.getElementById('failTitle');
+  const elFailReason = document.getElementById('failReason');
+  const btnFailUndo = document.getElementById('btnFailUndo');
+  const btnFailRetry = document.getElementById('btnFailRetry');
+  const btnUndo = document.getElementById('btnUndo');
+  const btnRetry = document.getElementById('btnRetry');
+  const btnHint = document.getElementById('btnHint');
+  const btnLegend = document.getElementById('btnLegend');
+  const btnLevels = document.getElementById('btnLevels');
+  const winOverlay = document.getElementById('winOverlay');
+  const elWinTitle = document.getElementById('winTitle');
+  const elWinStars = document.getElementById('winStars');
+  const elWinSub = document.getElementById('winSub');
+  const elMMoves = document.getElementById('mMoves');
+  const elMBest = document.getElementById('mBest');
+  const elMScore = document.getElementById('mScore');
+  const btnNext = document.getElementById('btnNext');
+  const btnWinReplay = document.getElementById('btnWinReplay');
+  const btnWinLevels = document.getElementById('btnWinLevels');
+  const levelsOverlay = document.getElementById('levelsOverlay');
+  const elUnlockedNum = document.getElementById('unlockedNum');
+  const elLvlGrid = document.getElementById('lvlGrid');
+  const btnCloseLevels = document.getElementById('btnCloseLevels');
+  const legendOverlay = document.getElementById('legendOverlay');
+  const btnCloseLegend = document.getElementById('btnCloseLegend');
+  const btnLegendOk = document.getElementById('btnLegendOk');
+
+  // --- Core Deterministic Simulation Engine ---
+  function cloneSimState(st) {
+    return {
+      exited: st.exited.slice(),
+      pupRescued: st.pupRescued.slice(),
+      gateOpen: st.gateOpen.slice(),
+      divState: st.divState.slice()
+    };
+  }
+
+  function currentSimState() {
+    return {
+      exited: units.map(u => u.exited),
+      pupRescued: pups.map(p => p.rescued),
+      gateOpen: gates.map(g => g.open),
+      divState: diverters.map(d => d.state)
+    };
+  }
+
+  function simulateMove(sim, unitIdx) {
+    const u = units[unitIdx];
+    const rows = levelData.rows;
+    const cols = levelData.cols;
+
+    let r = u.cells[0][0];
+    let c = u.cells[0][1];
+    let dir = u.dir;
+    const path = [[r, c]];
+    const tempGates = sim.gateOpen.slice();
+    const tempDivs = sim.divState.slice();
+    const rescuedIdx = [];
+    const pupEvents = [];
+    const switchEvents = [];
+    const visited = new Set();
+    let body = u.cells.map(p => [p[0], p[1]]);
+
+    // Fast lookup of other units' occupied cells
+    const otherAt = new Map();
+    for (let i = 0; i < units.length; i++) {
+      if (i === unitIdx || sim.exited[i]) continue;
+      for (const cell of units[i].cells) {
+        otherAt.set(cell[0] + ',' + cell[1], i);
+      }
+    }
+
+    for (let step = 0; step < 64; step++) {
+      const [dr, dc] = DELTA[dir];
+      const nr = r + dr;
+      const nc = c + dc;
+
+      // 1. Open sea exit
+      if (nr < 0 || nr >= rows || nc < 0 || nc >= cols) {
+        return {
+          outcome: 'exit',
+          path,
+          exitDir: dir,
+          rescuedIdx,
+          pupEvents,
+          switchEvents,
+          nextGates: tempGates,
+          nextDivs: tempDivs
+        };
+      }
+
+      const key = nr + ',' + nc;
+
+      // 2. Reef rock
+      if (rockSet.has(key)) {
+        return {
+          outcome: 'blocked',
+          reason: '前方有暗礁挡道！换艘船或借水流绕行',
+          blockerType: 'rock',
+          blockerPos: [nr, nc],
+          path
+        };
+      }
+
+      // 3. Another active craft
+      if (otherAt.has(key)) {
+        const oi = otherAt.get(key);
+        const oKind = units[oi].kind;
+        const name = oKind === 'barge' ? '木货驳' : (oKind === 'rescue' ? '救援艇' : '海獭');
+        return {
+          outcome: 'blocked',
+          reason: '航道被前方' + name + '挡住了！先清开前路',
+          blockerType: 'unit',
+          blockerId: units[oi].id,
+          blockerPos: [nr, nc],
+          path
+        };
+      }
+
+      // 4. Own trailing body (prevents self-knot on tight currents)
+      for (let b = 0; b < body.length - 1; b++) {
+        if (body[b][0] === nr && body[b][1] === nc) {
+          return {
+            outcome: 'blocked',
+            reason: '水流折返卡住了船身！',
+            blockerType: 'self',
+            blockerPos: [nr, nc],
+            path
+          };
+        }
+      }
+
+      // 5. Closed lighthouse gate
+      for (let gi = 0; gi < gates.length; gi++) {
+        if (gates[gi].r === nr && gates[gi].c === nc && !tempGates[gi]) {
+          const cname = gates[gi].color === 'gold' ? '金色' : '珊瑚';
+          return {
+            outcome: 'blocked',
+            reason: cname + '灯塔闸门关闭！先触发同色开关浮标',
+            blockerType: 'gate',
+            blockerPos: [nr, nc],
+            path
+          };
+        }
+      }
+
+      // 6. Unrescued stranded otter pup
+      for (let pi = 0; pi < pups.length; pi++) {
+        if (pups[pi].r === nr && pups[pi].c === nc && !sim.pupRescued[pi] && !rescuedIdx.includes(pi)) {
+          if (u.kind === 'barge') {
+            return {
+              outcome: 'foul_pup',
+              reason: '木货驳太重，会撞翻救生圈小海獭！先派救援队接走伙伴',
+              pupIdx: pi,
+              blockerPos: [nr, nc],
+              path
+            };
+          } else {
+            rescuedIdx.push(pi);
+            pupEvents.push({ stepIndex: path.length, pupIdx: pi, pos: [nr, nc] });
+          }
+        }
+      }
+
+      // Advance bow
+      r = nr;
+      c = nc;
+      path.push([r, c]);
+      body = [[r, c], ...body.slice(0, body.length - 1)];
+
+      // 7. Lighthouse switch buoy
+      for (let si = 0; si < switches.length; si++) {
+        if (switches[si].r === r && switches[si].c === c) {
+          const col = switches[si].color;
+          for (let gi = 0; gi < gates.length; gi++) {
+            if (gates[gi].color === col) tempGates[gi] = !tempGates[gi];
+          }
+          for (let di = 0; di < diverters.length; di++) {
+            if (diverters[di].color === col) tempDivs[di] = 1 - tempDivs[di];
+          }
+          switchEvents.push({
+            stepIndex: path.length - 1,
+            color: col,
+            pos: [r, c],
+            gateSnap: tempGates.slice(),
+            divSnap: tempDivs.slice()
+          });
+        }
+      }
+
+      // 8. Static tidal current or lighthouse diverter
+      let turned = false;
+      for (let ci = 0; ci < currents.length; ci++) {
+        if (currents[ci].r === r && currents[ci].c === c) {
+          dir = currents[ci].dir;
+          turned = true;
+          break;
+        }
+      }
+      if (!turned) {
+        for (let di = 0; di < diverters.length; di++) {
+          if (diverters[di].r === r && diverters[di].c === c) {
+            dir = diverters[di].dirs[tempDivs[di]];
+            break;
+          }
+        }
+      }
+
+      // 9. Loop guard
+      const vKey = r + ',' + c + ',' + dir;
+      if (visited.has(vKey)) {
+        return {
+          outcome: 'blocked',
+          reason: '水流形成回环，无法驶出海湾！',
+          blockerType: 'loop',
+          blockerPos: [r, c],
+          path
+        };
+      }
+      visited.add(vKey);
+    }
+
+    return {
+      outcome: 'blocked',
+      reason: '航道循环受阻，无法驶出海湾！',
+      blockerType: 'loop',
+      blockerPos: [r, c],
+      path
+    };
+  }
+
+  function isWinSim(sim) {
+    for (let i = 0; i < units.length; i++) {
+      if (units[i].kind !== 'barge' && !sim.exited[i]) return false;
+    }
+    for (let p = 0; p < pups.length; p++) {
+      if (!sim.pupRescued[p]) return false;
+    }
+    return true;
+  }
+
+  function countRemainingRequired(sim) {
+    let n = 0;
+    for (let i = 0; i < units.length; i++) {
+      if (units[i].kind !== 'barge' && !sim.exited[i]) n++;
+    }
+    return n;
+  }
+
+  function encodeSim(sim) {
+    let m1 = 0, m2 = 0, m3 = 0, m4 = 0;
+    for (let i = 0; i < sim.exited.length; i++) if (sim.exited[i]) m1 |= (1 << i);
+    for (let i = 0; i < sim.pupRescued.length; i++) if (sim.pupRescued[i]) m2 |= (1 << i);
+    for (let i = 0; i < sim.gateOpen.length; i++) if (sim.gateOpen[i]) m3 |= (1 << i);
+    for (let i = 0; i < sim.divState.length; i++) if (sim.divState[i]) m4 |= (1 << i);
+    return m1 + '|' + m2 + '|' + m3 + '|' + m4;
+  }
+
+  // Exact bounded BFS solver for deadlock detection + hint guidance
+  function solveBFS(startSim, maxSteps) {
+    if (isWinSim(startSim)) return { solvable: true, firstIdx: -1, minSteps: 0 };
+    if (maxSteps <= 0) return { solvable: false };
+    if (countRemainingRequired(startSim) > maxSteps) return { solvable: false };
+
+    const visited = new Set([encodeSim(startSim)]);
+    const queue = [{ sim: startSim, steps: 0, firstIdx: -1 }];
+    let head = 0;
+    const MAX_NODES = 4000;
+
+    while (head < queue.length && head < MAX_NODES) {
+      const node = queue[head++];
+      if (node.steps >= maxSteps) continue;
+
+      for (let i = 0; i < units.length; i++) {
+        if (node.sim.exited[i]) continue;
+        const res = simulateMove(node.sim, i);
+        if (res.outcome !== 'exit') continue;
+
+        const nextSim = cloneSimState(node.sim);
+        nextSim.exited[i] = true;
+        for (const pi of res.rescuedIdx) nextSim.pupRescued[pi] = true;
+        nextSim.gateOpen = res.nextGates;
+        nextSim.divState = res.nextDivs;
+
+        const nextSteps = node.steps + 1;
+        const firstIdx = node.firstIdx === -1 ? i : node.firstIdx;
+
+        if (isWinSim(nextSim)) {
+          return { solvable: true, firstIdx, minSteps: nextSteps };
+        }
+        const remLeft = maxSteps - nextSteps;
+        if (countRemainingRequired(nextSim) > remLeft) continue;
+
+        const key = encodeSim(nextSim);
+        if (!visited.has(key)) {
+          visited.add(key);
+          queue.push({ sim: nextSim, steps: nextSteps, firstIdx });
+        }
+      }
+    }
+    return { solvable: false };
+  }
+
+  function diagnoseDeadlock(sim, movesLeft) {
+    const remReq = countRemainingRequired(sim);
+    const remPups = sim.pupRescued.filter(x => !x).length;
+
+    if (remReq === 0 && remPups > 0) {
+      const pi = sim.pupRescued.indexOf(false);
+      return {
+        title: '伙伴被留在了湾内',
+        reason: '救援队已全部出港，还有小海獭没被救走！撤销一步调整路线',
+        focus: [pups[pi].r, pups[pi].c]
+      };
+    }
+    if (movesLeft < remReq) {
+      return {
+        title: '潮汐步数不足',
+        reason: '移走了多余船只，剩余 ' + movesLeft + ' 步已不够撤离 ' + remReq + ' 支救援单位',
+        focus: null
+      };
+    }
+
+    // Check if solvable with generous steps (i.e. specifically a step-budget failure)
+    const infiniteCheck = solveBFS(sim, units.length + 2);
+    if (infiniteCheck.solvable) {
+      return {
+        title: '潮汐步数耗尽',
+        reason: '剩余 ' + movesLeft + ' 步不够完成撤离（至少还需 ' + infiniteCheck.minSteps + ' 步），撤销重选！',
+        focus: null
+      };
+    }
+
+    // Otherwise true structural deadlock: check closed gate or unreachable pup
+    for (let gi = 0; gi < gates.length; gi++) {
+      if (!sim.gateOpen[gi]) {
+        const cname = gates[gi].color === 'gold' ? '金色' : '珊瑚';
+        return {
+          title: '灯塔闸门锁死',
+          reason: cname + '闸门已关闭，且湾内已无船只能再次触发同色开关！',
+          focus: [gates[gi].r, gates[gi].c]
+        };
+      }
+    }
+    if (remPups > 0) {
+      const pi = sim.pupRescued.indexOf(false);
+      return {
+        title: '无法救起小海獭',
+        reason: '剩下的救援路线已无法经过救生圈小海獭！请撤销一步',
+        focus: [pups[pi].r, pups[pi].c]
+      };
+    }
+    return {
+      title: '航道陷入死锁',
+      reason: '当前顺序导致船只互相锁死，点击撤销一步即可改道！',
+      focus: null
+    };
+  }
+
+  // --- Level Loading & State Management ---
+  function loadLevel(lvlNum, opts) {
+    const options = opts || {};
+    currentLevel = Math.max(1, Math.min(TOTAL_LEVELS, lvlNum));
+    levelData = LEVELS[currentLevel - 1];
+
+    units = levelData.units.map((u, idx) => ({
+      idx,
+      id: u.id,
+      kind: u.kind,
+      dir: u.dir,
+      len: u.len,
+      cells: u.cells.map(c => [c[0], c[1]]),
+      exited: false,
+      phase: idx * 1.37 + 0.5,
+      carryingPups: 0
+    }));
+    pups = levelData.pups.map((p, idx) => ({
+      idx,
+      id: p.id,
+      r: p.r,
+      c: p.c,
+      rescued: false,
+      phase: idx * 2.1 + 0.8,
+      scaredTtl: 0
+    }));
+    gates = levelData.gates.map(g => ({
+      r: g.r, c: g.c, color: g.color, open: g.open
+    }));
+    diverters = levelData.diverters.map(d => ({
+      r: d.r, c: d.c, color: d.color, dirs: d.dirs.slice(), state: d.state
+    }));
+    switches = levelData.switches.map(s => ({ r: s.r, c: s.c, color: s.color }));
+    currents = levelData.currents.map(cu => ({ r: cu.r, c: cu.c, dir: cu.dir }));
+    rocks = levelData.rocks.map(rk => [rk[0], rk[1]]);
+    rockSet = new Set(rocks.map(rk => rk[0] + ',' + rk[1]));
+
+    gateVisualOpen = gates.map(g => g.open ? 1 : 0);
+    diverterVisualAngle = diverters.map(d => DIR_ANGLE[d.dirs[d.state]]);
+
+    status = 'playing';
+    failReason = null;
+    failIsFoul = false;
+    movesUsed = 0;
+    movesLimit = levelData.movesLimit;
+    bumps = 0;
+    usedHint = false;
+    history = [];
+    moveLog = [];
+    anim = null;
+    particles = [];
+    ripples = [];
+    floatingPopups = [];
+    highlightCell = null;
+    hintUnitId = null;
+    pressedUnitId = null;
+
+    if (options.resetRun) {
+      runStarted = false;
+    }
+    if (options.resetSession) {
+      runStarted = false;
+      sessionMaxCleared = 0;
+      score = 0;
+    }
+
+    hideAllOverlays();
+    hideFailCard();
+    computeLayout();
+    updateHUD();
+  }
+
+  function pushSnapshot() {
+    history.push({
+      exited: units.map(u => u.exited),
+      pupRescued: pups.map(p => p.rescued),
+      gateOpen: gates.map(g => g.open),
+      divState: diverters.map(d => d.state),
+      movesUsed,
+      moveLog: moveLog.slice()
+    });
+  }
+
+  function performUndo() {
+    if (status === 'animating') return;
+    if (status === 'failed' && failIsFoul) {
+      // Dismiss cargo foul without needing to pop history
+      status = 'playing';
+      failReason = null;
+      failIsFoul = false;
+      highlightCell = null;
+      hideFailCard();
+      updateHUD();
+      showToast('已撤回，先派救援队接走小海獭吧！', false);
+      return;
+    }
+    if (history.length === 0) return;
+    const snap = history.pop();
+    units.forEach((u, i) => {
+      u.exited = snap.exited[i];
+      u.carryingPups = 0;
+    });
+    pups.forEach((p, i) => {
+      p.rescued = snap.pupRescued[i];
+      p.scaredTtl = 0;
+    });
+    gates.forEach((g, i) => { g.open = snap.gateOpen[i]; });
+    diverters.forEach((d, i) => { d.state = snap.divState[i]; });
+    movesUsed = snap.movesUsed;
+    moveLog = snap.moveLog;
+    status = 'playing';
+    failReason = null;
+    failIsFoul = false;
+    highlightCell = null;
+    hintUnitId = null;
+    hideFailCard();
+    hideAllOverlays();
+    updateHUD();
+    showToast('已撤销上一步', false);
+  }
+
+  // --- Player Action Entry ---
+  function triggerUnit(unitIdx) {
+    if (status !== 'playing') return;
+    const u = units[unitIdx];
+    if (!u || u.exited) return;
+
+    // Emit 'start' ONCE per run on the player's first genuine board action
+    if (!runStarted) {
+      runStarted = true;
+      window.Dreamyard?.start();
+    }
+
+    hintUnitId = null;
+    highlightCell = null;
+
+    const sim = currentSimState();
+    const res = simulateMove(sim, unitIdx);
+
+    if (res.outcome === 'exit') {
+      pushSnapshot();
+      movesUsed += 1;
+      moveLog.push(u.id);
+      status = 'animating';
+
+      // Build articulated polyline trail: [stern..., bow, path[1..], offscreen extensions]
+      const [edr, edc] = DELTA[res.exitDir];
+      const lastP = res.path[res.path.length - 1];
+      const trail = [];
+      for (let i = u.cells.length - 1; i >= 0; i--) {
+        trail.push([u.cells[i][0], u.cells[i][1]]);
+      }
+      for (let i = 1; i < res.path.length; i++) {
+        trail.push([res.path[i][0], res.path[i][1]]);
+      }
+      trail.push([lastP[0] + edr, lastP[1] + edc]);
+      trail.push([lastP[0] + edr * 2, lastP[1] + edc * 2]);
+      trail.push([lastP[0] + edr * 3, lastP[1] + edc * 3]);
+
+      const maxTravel = (res.path.length - 1) + 2.35;
+      const duration = Math.min(0.85, Math.max(0.36, maxTravel * 0.115));
+
+      anim = {
+        type: 'exit',
+        unitIdx,
+        trail,
+        len: u.len,
+        maxTravel,
+        t: 0,
+        duration,
+        res,
+        firedPups: new Set(),
+        firedSwitches: new Set()
+      };
+      updateHUD();
+    } else if (res.outcome === 'blocked' || res.outcome === 'foul_pup') {
+      bumps += 1;
+      status = 'animating';
+
+      const trail = [];
+      for (let i = u.cells.length - 1; i >= 0; i--) {
+        trail.push([u.cells[i][0], u.cells[i][1]]);
+      }
+      for (let i = 1; i < res.path.length; i++) {
+        trail.push([res.path[i][0], res.path[i][1]]);
+      }
+      // Push 0.36 tile toward blocker for crisp physical contact
+      const lastP = res.path[res.path.length - 1];
+      const bp = res.blockerPos;
+      const dx = Math.sign(bp[1] - lastP[1]);
+      const dy = Math.sign(bp[0] - lastP[0]);
+      trail.push([lastP[0] + dy * 0.38, lastP[1] + dx * 0.38]);
+
+      const maxTravel = (res.path.length - 1) + 0.38;
+      const duration = Math.min(0.56, Math.max(0.32, 0.28 + maxTravel * 0.08));
+
+      anim = {
+        type: res.outcome,
+        unitIdx,
+        trail,
+        len: u.len,
+        maxTravel,
+        t: 0,
+        duration,
+        res,
+        hitFired: false
+      };
+    }
+  }
+
+  function finishExitAnimation(a) {
+    const u = units[a.unitIdx];
+    u.exited = true;
+    for (const pi of a.res.rescuedIdx) {
+      pups[pi].rescued = true;
+    }
+    gates.forEach((g, i) => { g.open = a.res.nextGates[i]; });
+    diverters.forEach((d, i) => { d.state = a.res.nextDivs[i]; });
+    anim = null;
+
+    const sim = currentSimState();
+    const movesLeft = movesLimit - movesUsed;
+
+    if (isWinSim(sim)) {
+      handleLevelWin();
+      return;
+    }
+
+    // Immediate exact deadlock & tide-step check
+    const check = solveBFS(sim, movesLeft);
+    if (!check.solvable) {
+      const diag = diagnoseDeadlock(sim, movesLeft);
+      status = 'failed';
+      failReason = diag.reason;
+      failIsFoul = false;
+      if (diag.focus) {
+        highlightCell = { r: diag.focus[0], c: diag.focus[1], color: '#ee5c4b', ttl: 99 };
+      }
+      showFailCard(diag.title, diag.reason, '↶ 撤销一步');
+      updateHUD();
+      return;
+    }
+
+    status = 'playing';
+    updateHUD();
+  }
+
+  function handleLevelWin() {
+    const isFinal = currentLevel >= TOTAL_LEVELS;
+    status = isFinal ? 'all_clear' : 'won';
+    failReason = null;
+
+    // Star rating (3 stars: no bumps & no hint; 2 stars: <=2 bumps; 1 star: cleared)
+    let stars = 3;
+    if (usedHint || bumps >= 3) stars = 1;
+    else if (bumps >= 1 || movesUsed > levelData.par) stars = 2;
+    levelStars[currentLevel] = Math.max(levelStars[currentLevel] || 0, stars);
+
+    // Update unlocked level & notify host via postMessage ONLY
+    const nextUnlocked = Math.min(TOTAL_LEVELS, Math.max(unlockedLevel, currentLevel + 1));
+    if (nextUnlocked > unlockedLevel) {
+      unlockedLevel = nextUnlocked;
+      window.Dreamyard?.save(unlockedLevel);
+    }
+
+    // Truthful score strictly based on highest level cleared in this run
+    if (currentLevel > sessionMaxCleared) {
+      sessionMaxCleared = currentLevel;
+    }
+    score = sessionMaxCleared * 100;
+    window.Dreamyard?.score(score);
+
+    // Celebratory water sparkles across the bay
+    for (let i = 0; i < 36; i++) {
+      const px = layout.boardX + Math.random() * layout.boardW;
+      const py = layout.boardY + Math.random() * layout.boardH;
+      spawnBurst(px, py, i % 3 === 0 ? '#ffd166' : (i % 3 === 1 ? '#ffffff' : '#ff7b6b'), 2);
+    }
+
+    updateHUD();
+    showWinOverlay(stars, isFinal);
+  }
+
+  // --- HUD & Overlays ---
+  function updateHUD() {
+    elLevelSub.textContent = '第' + currentLevel + '/' + TOTAL_LEVELS + '关 · ' + levelData.name;
+    elGoalTag.textContent = levelData.tag;
+    elGoalText.textContent = levelData.goal;
+
+    const movesLeft = Math.max(0, movesLimit - movesUsed);
+    elMovesText.textContent = '步 ' + movesLeft;
+    const remReq = units.filter(u => u.kind !== 'barge' && !u.exited).length;
+    if (movesLeft <= remReq && movesLeft > 0 && status === 'playing') {
+      elMovesPill.classList.add('warn');
+    } else {
+      elMovesPill.classList.remove('warn');
+    }
+
+    const totalTargets = units.filter(u => u.kind !== 'barge').length + pups.length;
+    const rescuedTargets = units.filter(u => u.kind !== 'barge' && u.exited).length + pups.filter(p => p.rescued).length;
+    elRescueText.textContent = rescuedTargets + '/' + totalTargets;
+
+    btnUndo.disabled = !(history.length > 0 || (status === 'failed' && failIsFoul));
+  }
+
+  function showToast(msg, danger) {
+    elToast.textContent = msg;
+    elToast.classList.toggle('danger', !!danger);
+    elToast.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      elToast.classList.remove('show');
+    }, 2400);
+  }
+
+  function showFailCard(title, reason, undoLabel) {
+    elFailTitle.textContent = title;
+    elFailReason.textContent = reason;
+    btnFailUndo.textContent = undoLabel || '↶ 撤销一步';
+    elFailCard.classList.add('open');
+  }
+
+  function hideFailCard() {
+    elFailCard.classList.remove('open');
+  }
+
+  function hideAllOverlays() {
+    winOverlay.classList.remove('open');
+    levelsOverlay.classList.remove('open');
+    legendOverlay.classList.remove('open');
+  }
+
+  function starSVG(filled) {
+    return '<svg viewBox="0 0 28 28" width="28" height="28"><polygon points="14,2 17.8,9.8 26.4,11 20.1,17.1 21.6,25.6 14,21.5 6.4,25.6 7.9,17.1 1.6,11 10.2,9.8" fill="' +
+      (filled ? '#f4b942' : '#ded3bd') + '" stroke="' + (filled ? '#c48617' : '#bfa984') + '" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  }
+
+  function showWinOverlay(stars, isFinal) {
+    elWinTitle.textContent = isFinal ? '满潮大圆满！全部 14 关通关' : ('第 ' + currentLevel + ' 关 · 救援成功！');
+    elWinSub.textContent = isFinal
+      ? '所有海獭伙伴均已平安回归外海！'
+      : (stars === 3 ? '零失误完美调度，潮汐掌控满分！' : '全员平安出港，继续驶向下一片海湾！');
+    elWinStars.innerHTML = starSVG(stars >= 1) + starSVG(stars >= 2) + starSVG(stars >= 3);
+    elMMoves.textContent = movesUsed + '/' + movesLimit;
+    elMBest.textContent = sessionMaxCleared + '/' + TOTAL_LEVELS;
+    elMScore.textContent = String(score);
+    btnNext.textContent = isFinal ? '↻ 从头再玩一轮' : ('下一关 · ' + LEVELS[currentLevel].name + ' →');
+    winOverlay.classList.add('open');
+  }
+
+  function renderLevelsGrid() {
+    elUnlockedNum.textContent = String(unlockedLevel);
+    elLvlGrid.innerHTML = '';
+    for (let i = 1; i <= TOTAL_LEVELS; i++) {
+      const lv = LEVELS[i - 1];
+      const locked = i > unlockedLevel;
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.className = 'lvl-cell' +
+        (locked ? ' locked' : '') +
+        (i === currentLevel ? ' current' : '') +
+        (levelStars[i] ? ' cleared' : '');
+      cell.disabled = locked;
+      const st = levelStars[i] || 0;
+      const starStr = locked ? '🔒' : (st ? '★'.repeat(st) + '☆'.repeat(3 - st) : '· · ·');
+      cell.innerHTML = '<div class="lvl-num">' + i + '</div>' +
+        '<div class="lvl-name">' + lv.name + '</div>' +
+        '<div class="lvl-mini-stars">' + starStr + '</div>';
+      if (!locked) {
+        cell.addEventListener('click', () => {
+          loadLevel(i);
+        });
+      }
+      elLvlGrid.appendChild(cell);
+    }
+  }
+
+  // --- Particles & Effects ---
+  function spawnBurst(x, y, color, count) {
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 25 + Math.random() * 85;
+      particles.push({
+        x, y,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd,
+        r: 2.2 + Math.random() * 3.2,
+        color,
+        life: 0.45 + Math.random() * 0.35,
+        maxLife: 0.8
+      });
+    }
+  }
+
+  function spawnRipple(x, y, color, maxR) {
+    ripples.push({
+      x, y,
+      r: 5,
+      maxR: maxR || layout.tileSize * 0.9,
+      color: color || 'rgba(255,255,255,0.75)',
+      life: 0.55,
+      maxLife: 0.55
+    });
+  }
+
+  function spawnPopup(x, y, text, color) {
+    floatingPopups.push({
+      x, y, text,
+      color: color || '#fff8ea',
+      life: 0.95,
+      maxLife: 0.95
+    });
+  }
+
+  // --- Layout & Coordinate Conversion ---
+  function computeLayout() {
+    const rect = stageWrap.getBoundingClientRect();
+    const cssW = Math.max(240, Math.floor(rect.width || window.innerWidth || 320));
+    const cssH = Math.max(200, Math.floor(rect.height || (window.innerHeight - 110) || 288));
+    const dpr = Math.min(2.5, window.devicePixelRatio || 1);
+
+    layout.cssW = cssW;
+    layout.cssH = cssH;
+    layout.dpr = dpr;
+
+    canvas.width = Math.round(cssW * dpr);
+    canvas.height = Math.round(cssH * dpr);
+
+    const cols = levelData ? levelData.cols : 5;
+    const rows = levelData ? levelData.rows : 5;
+    const padX = Math.max(18, Math.round(cssW * 0.065));
+    const padY = Math.max(16, Math.round(cssH * 0.06));
+    const maxTileW = Math.floor((cssW - padX * 2) / cols);
+    const maxTileH = Math.floor((cssH - padY * 2) / rows);
+    const tileSize = Math.max(32, Math.min(72, maxTileW, maxTileH));
+
+    layout.tileSize = tileSize;
+    layout.boardW = tileSize * cols;
+    layout.boardH = tileSize * rows;
+    layout.boardX = Math.floor((cssW - layout.boardW) / 2);
+    layout.boardY = Math.floor((cssH - layout.boardH) / 2);
+  }
+
+  function cellCenter(r, c) {
+    return [
+      layout.boardX + (c + 0.5) * layout.tileSize,
+      layout.boardY + (r + 0.5) * layout.tileSize
+    ];
+  }
+
+  function unitCenterCanvas(u) {
+    let sx = 0, sy = 0;
+    for (const [r, c] of u.cells) {
+      const [cx, cy] = cellCenter(r, c);
+      sx += cx;
+      sy += cy;
+    }
+    return [sx / u.cells.length, sy / u.cells.length];
+  }
+
+  function samplePolyline(trail, dist) {
+    if (dist <= 0) return [trail[0][0], trail[0][1]];
+    let acc = 0;
+    for (let i = 0; i < trail.length - 1; i++) {
+      const r0 = trail[i][0], c0 = trail[i][1];
+      const r1 = trail[i + 1][0], c1 = trail[i + 1][1];
+      const seg = Math.hypot(r1 - r0, c1 - c0) || 1;
+      if (acc + seg >= dist) {
+        const f = (dist - acc) / seg;
+        return [r0 + (r1 - r0) * f, c0 + (c1 - c0) * f];
+      }
+      acc += seg;
+    }
+    const last = trail[trail.length - 1];
+    return [last[0], last[1]];
+  }
+
+  function samplePolylineAngle(trail, dist) {
+    const p1 = samplePolyline(trail, Math.max(0, dist - 0.08));
+    const p2 = samplePolyline(trail, dist + 0.08);
+    if (Math.hypot(p2[1] - p1[1], p2[0] - p1[0]) < 1e-4) return 0;
+    return Math.atan2(p2[0] - p1[0], p2[1] - p1[1]);
+  }
+
+  // --- Hand-Painted Canvas Renderer ---
+  function roundRectPath(c2, x, y, w, h, r) {
+    const rr = Math.min(r, w / 2, h / 2);
+    c2.beginPath();
+    c2.moveTo(x + rr, y);
+    c2.arcTo(x + w, y, x + w, y + h, rr);
+    c2.arcTo(x + w, y + h, x, y + h, rr);
+    c2.arcTo(x, y + h, x, y, rr);
+    c2.arcTo(x, y, x + w, y, rr);
+    c2.closePath();
+  }
+
+  function drawSeaBackdrop(t) {
+    const w = layout.cssW;
+    const h = layout.cssH;
+
+    // Deep sunlit ocean gradient
+    const oceanGrad = ctx.createRadialGradient(
+      w * 0.5, h * 0.45, layout.tileSize * 0.6,
+      w * 0.5, h * 0.5, Math.max(w, h) * 0.78
+    );
+    oceanGrad.addColorStop(0, '#36c9d2');
+    oceanGrad.addColorStop(0.58, '#1a9ab4');
+    oceanGrad.addColorStop(1, '#0c5c78');
+    ctx.fillStyle = oceanGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Painterly drifting wave crests in outer sea
+    ctx.save();
+    ctx.strokeStyle = 'rgba(218, 252, 255, 0.14)';
+    ctx.lineWidth = 2;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 11; i++) {
+      const wy = ((i * 53 + t * 8) % (h + 40)) - 20;
+      const wx = ((i * 97) % (w - 40)) + 20 + Math.sin(t * 0.9 + i) * 14;
+      ctx.beginPath();
+      ctx.moveTo(wx - 18, wy);
+      ctx.quadraticCurveTo(wx - 6, wy - 4, wx + 4, wy);
+      ctx.quadraticCurveTo(wx + 14, wy + 4, wx + 24, wy - 1);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Lagoon turquoise bay floor + subtle sandy reef rim
+    const bx = layout.boardX;
+    const by = layout.boardY;
+    const bw = layout.boardW;
+    const bh = layout.boardH;
+    const ts = layout.tileSize;
+
+    // Soft underwater sand shelf halo
+    ctx.save();
+    roundRectPath(ctx, bx - 9, by - 9, bw + 18, bh + 18, 20);
+    ctx.fillStyle = 'rgba(244, 224, 174, 0.22)';
+    ctx.fill();
+
+    // Inner bright cove water
+    roundRectPath(ctx, bx - 3, by - 3, bw + 6, bh + 6, 15);
+    const bayGrad = ctx.createLinearGradient(bx, by, bx + bw, by + bh);
+    bayGrad.addColorStop(0, '#4be0dc');
+    bayGrad.addColorStop(0.5, '#2ec3cc');
+    bayGrad.addColorStop(1, '#23a9bd');
+    ctx.fillStyle = bayGrad;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(255, 250, 232, 0.42)';
+    ctx.stroke();
+
+    // Subtle sunlit water caustics clipped inside bay
+    ctx.clip();
+    ctx.fillStyle = 'rgba(255, 255, 240, 0.09)';
+    for (let i = 0; i < 6; i++) {
+      const cx = bx + ((i * 89 + t * 14) % (bw + 80)) - 40;
+      const cy = by + ((i * 67 + Math.sin(t * 0.7 + i) * 18) % bh);
+      ctx.beginPath();
+      ctx.ellipse(cx, cy, ts * 0.65, ts * 0.22, -0.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Gentle nautical chart lane markers (subtle dots & faint channel lines)
+    ctx.strokeStyle = 'rgba(255, 252, 240, 0.16)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 5]);
+    for (let c = 1; c < levelData.cols; c++) {
+      const gx = bx + c * ts;
+      ctx.beginPath();
+      ctx.moveTo(gx, by + 4);
+      ctx.lineTo(gx, by + bh - 4);
+      ctx.stroke();
+    }
+    for (let r = 1; r < levelData.rows; r++) {
+      const gy = by + r * ts;
+      ctx.beginPath();
+      ctx.moveTo(bx + 4, gy);
+      ctx.lineTo(bx + bw - 4, gy);
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // Open-sea gentle exit chevrons around perimeter (skipping rock edges)
+    ctx.save();
+    ctx.strokeStyle = 'rgba(225, 252, 255, 0.34)';
+    ctx.lineWidth = 1.6;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const pulse = Math.sin(t * 2.2) * 2;
+    for (let c = 0; c < levelData.cols; c++) {
+      if (!rockSet.has('0,' + c)) drawMiniChevron(bx + (c + 0.5) * ts, by - 9 - pulse * 0.5, -Math.PI / 2, 3.6);
+      if (!rockSet.has((levelData.rows - 1) + ',' + c)) drawMiniChevron(bx + (c + 0.5) * ts, by + bh + 9 + pulse * 0.5, Math.PI / 2, 3.6);
+    }
+    for (let r = 0; r < levelData.rows; r++) {
+      if (!rockSet.has(r + ',0')) drawMiniChevron(bx - 9 - pulse * 0.5, by + (r + 0.5) * ts, Math.PI, 3.6);
+      if (!rockSet.has(r + ',' + (levelData.cols - 1))) drawMiniChevron(bx + bw + 9 + pulse * 0.5, by + (r + 0.5) * ts, 0, 3.6);
+    }
+    ctx.restore();
+  }
+
+  function drawMiniChevron(x, y, ang, size) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.beginPath();
+    ctx.moveTo(-size * 0.6, -size);
+    ctx.lineTo(size * 0.6, 0);
+    ctx.lineTo(-size * 0.6, size);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Draw dashed glowing underwater signal cables between switches and gates/diverters
+  function drawSignalLines(t) {
+    if (switches.length === 0) return;
+    ctx.save();
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 5]);
+    ctx.lineDashOffset = -t * 18;
+    for (const sw of switches) {
+      const [sx, sy] = cellCenter(sw.r, sw.c);
+      const col = sw.color === 'gold' ? 'rgba(255, 224, 118, 0.55)' : 'rgba(255, 134, 120, 0.58)';
+      ctx.strokeStyle = col;
+      for (const g of gates) {
+        if (g.color !== sw.color) continue;
+        const [gx, gy] = cellCenter(g.r, g.c);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(gx, gy);
+        ctx.stroke();
+      }
+      for (const d of diverters) {
+        if (d.color !== sw.color) continue;
+        const [dx, dy] = cellCenter(d.r, d.c);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(dx, dy);
+        ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawReefRock(r, c, t) {
+    const [cx, cy] = cellCenter(r, c);
+    const ts = layout.tileSize;
+    const rad = ts * 0.42;
+    const seed = r * 11 + c * 7;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Animated white surf foam halo
+    const foamR = rad + 2.5 + Math.sin(t * 2.3 + seed) * 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 1, foamR, foamR * 0.88, 0.2, 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.58)';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    // Warm wet sand base
+    ctx.beginPath();
+    ctx.ellipse(0, 2, rad * 1.02, rad * 0.88, (seed % 3 - 1) * 0.2, 0, Math.PI * 2);
+    ctx.fillStyle = '#e8c488';
+    ctx.fill();
+
+    // Shaded rock mound
+    ctx.beginPath();
+    ctx.moveTo(-rad * 0.78, rad * 0.22);
+    ctx.quadraticCurveTo(-rad * 0.65, -rad * 0.72, 0, -rad * 0.74);
+    ctx.quadraticCurveTo(rad * 0.72, -rad * 0.62, rad * 0.78, rad * 0.2);
+    ctx.quadraticCurveTo(rad * 0.2, rad * 0.68, -rad * 0.78, rad * 0.22);
+    ctx.closePath();
+    const rockGrad = ctx.createLinearGradient(-rad, -rad, rad, rad);
+    rockGrad.addColorStop(0, '#c99968');
+    rockGrad.addColorStop(0.55, '#9d6d46');
+    rockGrad.addColorStop(1, '#714b2f');
+    ctx.fillStyle = rockGrad;
+    ctx.fill();
+    ctx.strokeStyle = '#5c3b23';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Lush island tuft / miniature lighthouse on top-right corner rock if level has switches
+    const isLighthouseRock = switches.length > 0 && r === 0 && c === levelData.cols - 1;
+    if (isLighthouseRock) {
+      // Miniature coastal lighthouse!
+      const anyOpen = gates.some(g => g.open) || diverters.some(d => d.state === 1);
+      if (anyOpen) {
+        ctx.save();
+        ctx.rotate(t * 1.1);
+        const beam = ctx.createLinearGradient(0, 0, ts * 1.2, 0);
+        beam.addColorStop(0, 'rgba(255, 232, 130, 0.45)');
+        beam.addColorStop(1, 'rgba(255, 232, 130, 0)');
+        ctx.fillStyle = beam;
+        ctx.beginPath();
+        ctx.moveTo(0, -rad * 0.45);
+        ctx.lineTo(ts * 1.15, -rad * 0.9);
+        ctx.lineTo(ts * 1.15, 0);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+      // Tower
+      ctx.fillStyle = '#fff8ea';
+      ctx.beginPath();
+      ctx.moveTo(-rad * 0.28, rad * 0.15);
+      ctx.lineTo(-rad * 0.19, -rad * 0.65);
+      ctx.lineTo(rad * 0.19, -rad * 0.65);
+      ctx.lineTo(rad * 0.28, rad * 0.15);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#ee5c4b';
+      ctx.fillRect(-rad * 0.23, -rad * 0.42, rad * 0.46, rad * 0.22);
+      ctx.fillStyle = anyOpen ? '#ffe066' : '#8da3b0';
+      ctx.beginPath();
+      ctx.arc(0, -rad * 0.72, rad * 0.18, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#c53e2f';
+      ctx.beginPath();
+      ctx.moveTo(-rad * 0.23, -rad * 0.8);
+      ctx.lineTo(0, -rad * 1.04);
+      ctx.lineTo(rad * 0.23, -rad * 0.8);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      // Coastal green foliage tufts
+      ctx.fillStyle = '#439660';
+      ctx.beginPath();
+      ctx.arc(-rad * 0.18, -rad * 0.24, rad * 0.34, 0, Math.PI * 2);
+      ctx.arc(rad * 0.2, -rad * 0.18, rad * 0.27, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#6ec47e';
+      ctx.beginPath();
+      ctx.arc(-rad * 0.22, -rad * 0.32, rad * 0.18, 0, Math.PI * 2);
+      ctx.arc(rad * 0.15, -rad * 0.25, rad * 0.14, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawCurrentTile(cu, t) {
+    const [cx, cy] = cellCenter(cu.r, cu.c);
+    const ts = layout.tileSize;
+    const ang = DIR_ANGLE[cu.dir];
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(ang);
+
+    // Translucent cyan water stream bed
+    roundRectPath(ctx, -ts * 0.43, -ts * 0.38, ts * 0.86, ts * 0.76, ts * 0.22);
+    ctx.fillStyle = 'rgba(13, 128, 152, 0.44)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(195, 250, 255, 0.55)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // Animated marching stream chevrons
+    const shift = (t * 24) % (ts * 0.34);
+    ctx.strokeStyle = '#e7feff';
+    ctx.lineWidth = Math.max(2, ts * 0.062);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    for (let i = -1; i <= 1; i++) {
+      const ox = i * ts * 0.32 + shift - ts * 0.16;
+      const alpha = Math.max(0, 1 - Math.abs(ox) / (ts * 0.38));
+      ctx.globalAlpha = 0.25 + alpha * 0.75;
+      ctx.beginPath();
+      ctx.moveTo(ox - ts * 0.1, -ts * 0.18);
+      ctx.lineTo(ox + ts * 0.08, 0);
+      ctx.lineTo(ox - ts * 0.1, ts * 0.18);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function drawDiverterTile(d, idx, t) {
+    const [cx, cy] = cellCenter(d.r, d.c);
+    const ts = layout.tileSize;
+    const isGold = d.color === 'gold';
+    const mainCol = isGold ? '#f4b942' : '#ee5c4b';
+    const darkCol = isGold ? '#855306' : '#8c2219';
+    const altDir = d.dirs[1 - d.state];
+    const targetAng = DIR_ANGLE[d.dirs[d.state]];
+
+    // Smooth shortest-angle interpolation
+    let diff = targetAng - diverterVisualAngle[idx];
+    while (diff > Math.PI) diff -= Math.PI * 2;
+    while (diff < -Math.PI) diff += Math.PI * 2;
+    diverterVisualAngle[idx] += diff * 0.22;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Compass ring plate
+    ctx.beginPath();
+    ctx.arc(0, 0, ts * 0.42, 0, Math.PI * 2);
+    ctx.fillStyle = isGold ? 'rgba(244, 185, 66, 0.25)' : 'rgba(238, 92, 75, 0.25)';
+    ctx.fill();
+    ctx.strokeStyle = mainCol;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Faint ghost arrow for alternate direction so player sees both states!
+    ctx.save();
+    ctx.rotate(DIR_ANGLE[altDir]);
+    ctx.strokeStyle = 'rgba(255, 250, 232, 0.48)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(-ts * 0.14, 0);
+    ctx.lineTo(ts * 0.26, 0);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(ts * 0.15, -ts * 0.1);
+    ctx.lineTo(ts * 0.27, 0);
+    ctx.lineTo(ts * 0.15, ts * 0.1);
+    ctx.stroke();
+    ctx.restore();
+
+    // Active rotating brass vane arrow
+    ctx.save();
+    ctx.rotate(diverterVisualAngle[idx]);
+    const pulse = Math.sin(t * 4) * 1.5;
+    ctx.fillStyle = mainCol;
+    ctx.strokeStyle = darkCol;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-ts * 0.24, -ts * 0.11);
+    ctx.lineTo(ts * 0.04 + pulse * 0.3, -ts * 0.11);
+    ctx.lineTo(ts * 0.04 + pulse * 0.3, -ts * 0.24);
+    ctx.lineTo(ts * 0.33 + pulse * 0.5, 0);
+    ctx.lineTo(ts * 0.04 + pulse * 0.3, ts * 0.24);
+    ctx.lineTo(ts * 0.04 + pulse * 0.3, ts * 0.11);
+    ctx.lineTo(-ts * 0.24, ts * 0.11);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Center hub jewel
+    ctx.beginPath();
+    ctx.arc(0, 0, ts * 0.1, 0, Math.PI * 2);
+    ctx.fillStyle = '#fff8ea';
+    ctx.fill();
+    ctx.strokeStyle = darkCol;
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    ctx.restore();
+  }
+
+  function drawSwitchBuoy(sw, t) {
+    const [cx, cy] = cellCenter(sw.r, sw.c);
+    const ts = layout.tileSize;
+    const bob = Math.sin(t * 3 + sw.r + sw.c) * 1.8;
+    const isGold = sw.color === 'gold';
+    const col = isGold ? '#f4b942' : '#ee5c4b';
+    const rim = isGold ? '#8f5807' : '#8a2319';
+
+    ctx.save();
+    ctx.translate(cx, cy + bob);
+
+    // Expanding sonar halo
+    const halo = (t * 0.8) % 1;
+    ctx.beginPath();
+    ctx.arc(0, 0, ts * (0.26 + halo * 0.22), 0, Math.PI * 2);
+    ctx.strokeStyle = isGold ? 'rgba(255, 224, 114, ' + (0.75 * (1 - halo)) + ')' : 'rgba(255, 130, 115, ' + (0.75 * (1 - halo)) + ')';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Water shadow
+    ctx.beginPath();
+    ctx.ellipse(0, ts * 0.1, ts * 0.29, ts * 0.2, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(8, 45, 62, 0.3)';
+    ctx.fill();
+
+    // Buoy float base
+    ctx.beginPath();
+    ctx.arc(0, 0, ts * 0.28, 0, Math.PI * 2);
+    ctx.fillStyle = col;
+    ctx.fill();
+    ctx.lineWidth = 2.2;
+    ctx.strokeStyle = '#fff8ea';
+    ctx.stroke();
+
+    // Distinct shape icon for colorblind clarity (Star for Gold, Ring-Dot for Coral)
+    ctx.fillStyle = rim;
+    if (isGold) {
+      drawStarPoly(0, 0, 5, ts * 0.16, ts * 0.075);
+      ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.arc(0, 0, ts * 0.12, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(0, 0, ts * 0.055, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff8ea';
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawStarPoly(cx, cy, spikes, outerR, innerR) {
+    ctx.beginPath();
+    for (let i = 0; i < spikes * 2; i++) {
+      const r = i % 2 === 0 ? outerR : innerR;
+      const a = (i * Math.PI) / spikes - Math.PI / 2;
+      const x = cx + Math.cos(a) * r;
+      const y = cy + Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    }
+    ctx.closePath();
+  }
+
+  function drawGateTile(g, idx, t) {
+    const [cx, cy] = cellCenter(g.r, g.c);
+    const ts = layout.tileSize;
+    const target = g.open ? 1 : 0;
+    gateVisualOpen[idx] += (target - gateVisualOpen[idx]) * 0.2;
+    const op = gateVisualOpen[idx];
+
+    const isGold = g.color === 'gold';
+    const mainCol = isGold ? '#f4b942' : '#ee5c4b';
+    const darkCol = isGold ? '#7a4b06' : '#7f1f16';
+    const horizontalBar = (g.r === 0 || g.r === levelData.rows - 1);
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    if (!horizontalBar) ctx.rotate(Math.PI / 2);
+
+    // Channel glow indicator
+    roundRectPath(ctx, -ts * 0.44, -ts * 0.44, ts * 0.88, ts * 0.88, 10);
+    ctx.fillStyle = op > 0.5 ? 'rgba(130, 255, 195, 0.16)' : (isGold ? 'rgba(244, 185, 66, 0.2)' : 'rgba(238, 92, 75, 0.22)');
+    ctx.fill();
+
+    // Swing boom arms (closed = horizontal solid striped bar, open = swung 82 deg out!)
+    const armLen = ts * 0.36;
+    const swing = op * (Math.PI * 0.46);
+
+    // Left boom arm
+    ctx.save();
+    ctx.translate(-ts * 0.38, 0);
+    ctx.rotate(-swing);
+    roundRectPath(ctx, 0, -ts * 0.085, armLen, ts * 0.17, 4);
+    ctx.fillStyle = mainCol;
+    ctx.fill();
+    ctx.strokeStyle = darkCol;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillStyle = '#fff8ea';
+    ctx.fillRect(armLen * 0.32, -ts * 0.07, armLen * 0.24, ts * 0.14);
+    ctx.restore();
+
+    // Right boom arm
+    ctx.save();
+    ctx.translate(ts * 0.38, 0);
+    ctx.rotate(swing);
+    roundRectPath(ctx, -armLen, -ts * 0.085, armLen, ts * 0.17, 4);
+    ctx.fillStyle = mainCol;
+    ctx.fill();
+    ctx.strokeStyle = darkCol;
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    ctx.fillStyle = '#fff8ea';
+    ctx.fillRect(-armLen * 0.56, -ts * 0.07, armLen * 0.24, ts * 0.14);
+    ctx.restore();
+
+    // Twin harbor pylons
+    for (const side of [-1, 1]) {
+      ctx.beginPath();
+      ctx.arc(side * ts * 0.38, 0, ts * 0.13, 0, Math.PI * 2);
+      ctx.fillStyle = '#fff8ea';
+      ctx.fill();
+      ctx.strokeStyle = darkCol;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(side * ts * 0.38, 0, ts * 0.06, 0, Math.PI * 2);
+      ctx.fillStyle = op > 0.5 ? '#3dd98f' : mainCol;
+      ctx.fill();
+    }
+
+    // Center lock beacon when closed
+    if (op < 0.45) {
+      const pulse = 0.85 + Math.sin(t * 5) * 0.15;
+      ctx.globalAlpha = (1 - op * 2) * pulse;
+      ctx.beginPath();
+      ctx.arc(0, 0, ts * 0.13, 0, Math.PI * 2);
+      ctx.fillStyle = darkCol;
+      ctx.fill();
+      ctx.fillStyle = '#fff8ea';
+      if (isGold) {
+        drawStarPoly(0, 0, 5, ts * 0.09, ts * 0.042);
+        ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.arc(0, 0, ts * 0.055, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
+  function drawStrandedPup(p, t) {
+    if (p.rescued) return;
+    const [cx, cy] = cellCenter(p.r, p.c);
+    const ts = layout.tileSize;
+    const bob = Math.sin(t * 3.1 + p.phase) * 2.3;
+    const scared = p.scaredTtl > 0;
+    const shake = scared ? Math.sin(t * 48) * 3 : 0;
+
+    ctx.save();
+    ctx.translate(cx + shake, cy + bob);
+
+    // Expanding urgent water ripple
+    const rp = (t * 0.9 + p.phase) % 1;
+    ctx.beginPath();
+    ctx.arc(0, 2, ts * (0.28 + rp * 0.24), 0, Math.PI * 2);
+    ctx.strokeStyle = 'rgba(255, 255, 255, ' + (0.65 * (1 - rp)) + ')';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+
+    // Shadow
+    ctx.beginPath();
+    ctx.ellipse(0, ts * 0.12, ts * 0.32, ts * 0.23, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(7, 46, 62, 0.28)';
+    ctx.fill();
+
+    // Orange-and-white striped life buoy
+    const buoyR = ts * 0.3;
+    ctx.beginPath();
+    ctx.arc(0, 2, buoyR, 0, Math.PI * 2);
+    ctx.strokeStyle = '#ff6a36';
+    ctx.lineWidth = ts * 0.13;
+    ctx.stroke();
+
+    // 4 cream stripes on life buoy
+    ctx.strokeStyle = '#fff9ee';
+    ctx.lineWidth = ts * 0.135;
+    for (let k = 0; k < 4; k++) {
+      const a0 = k * Math.PI / 2 - 0.24;
+      const a1 = k * Math.PI / 2 + 0.24;
+      ctx.beginPath();
+      ctx.arc(0, 2, buoyR, a0, a1);
+      ctx.stroke();
+    }
+
+    // Inner water hole
+    ctx.beginPath();
+    ctx.arc(0, 2, buoyR * 0.56, 0, Math.PI * 2);
+    ctx.fillStyle = '#1d9fb5';
+    ctx.fill();
+
+    // Tiny waving baby otter head & paws!
+    const pawWave = Math.sin(t * 7 + p.phase) * 0.32;
+    ctx.fillStyle = '#a4693f';
+    // Little ears
+    ctx.beginPath();
+    ctx.arc(-ts * 0.12, -ts * 0.1, ts * 0.055, 0, Math.PI * 2);
+    ctx.arc(ts * 0.12, -ts * 0.1, ts * 0.055, 0, Math.PI * 2);
+    ctx.fill();
+    // Head
+    ctx.beginPath();
+    ctx.arc(0, -ts * 0.01, ts * 0.16, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = '#6d3e20';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+    // Cream snout
+    ctx.fillStyle = '#fae3c6';
+    ctx.beginPath();
+    ctx.ellipse(0, ts * 0.04, ts * 0.09, ts * 0.06, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Nose
+    ctx.fillStyle = '#331c10';
+    ctx.beginPath();
+    ctx.arc(0, ts * 0.02, ts * 0.028, 0, Math.PI * 2);
+    ctx.fill();
+    // Eyes
+    if (scared) {
+      ctx.strokeStyle = '#17374b';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(-ts * 0.08, -ts * 0.05); ctx.lineTo(-ts * 0.04, -ts * 0.02);
+      ctx.moveTo(-ts * 0.04, -ts * 0.05); ctx.lineTo(-ts * 0.08, -ts * 0.02);
+      ctx.moveTo(ts * 0.04, -ts * 0.05); ctx.lineTo(ts * 0.08, -ts * 0.02);
+      ctx.moveTo(ts * 0.08, -ts * 0.05); ctx.lineTo(ts * 0.04, -ts * 0.02);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = '#17374b';
+      ctx.beginPath();
+      ctx.arc(-ts * 0.06, -ts * 0.03, ts * 0.026, 0, Math.PI * 2);
+      ctx.arc(ts * 0.06, -ts * 0.03, ts * 0.026, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    // Waving paws
+    ctx.save();
+    ctx.translate(-ts * 0.16, ts * 0.03);
+    ctx.rotate(-0.6 + pawWave);
+    ctx.fillStyle = '#8b5430';
+    ctx.beginPath();
+    ctx.ellipse(0, -ts * 0.06, ts * 0.042, ts * 0.075, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+    ctx.save();
+    ctx.translate(ts * 0.16, ts * 0.03);
+    ctx.rotate(0.6 - pawWave);
+    ctx.fillStyle = '#8b5430';
+    ctx.beginPath();
+    ctx.ellipse(0, -ts * 0.06, ts * 0.042, ts * 0.075, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Tiny floating "SOS / heart" bobbing pill
+    const badgeY = -ts * 0.34 + Math.sin(t * 5 + p.phase) * 2;
+    ctx.fillStyle = scared ? '#ee5c4b' : '#fff8ea';
+    ctx.strokeStyle = '#ee5c4b';
+    ctx.lineWidth = 1.4;
+    ctx.beginPath();
+    ctx.arc(ts * 0.24, badgeY, ts * 0.115, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = scared ? '#fff8ea' : '#ee5c4b';
+    ctx.font = '900 ' + Math.round(ts * 0.15) + 'px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('!', ts * 0.24, badgeY + 0.5);
+
+    ctx.restore();
+  }
+
+  function drawUnit(u, t, overridePos) {
+    if (u.exited && !overridePos) return;
+    const ts = layout.tileSize;
+    const isPressed = pressedUnitId === u.id;
+    const isHinted = hintUnitId === u.id;
+    const isLv1Guide = currentLevel === 1 && u.id === 'o1' && movesUsed === 0 && bumps === 0 && status === 'playing';
+
+    let cx, cy, angle, scale = isPressed ? 0.94 : 1;
+    let alpha = 1;
+
+    if (overridePos) {
+      cx = overridePos.x;
+      cy = overridePos.y;
+      angle = overridePos.angle;
+      alpha = overridePos.alpha;
+    } else {
+      const [ux, uy] = unitCenterCanvas(u);
+      const bob = Math.sin(t * 2.5 + u.phase) * 2.0;
+      cx = ux;
+      cy = uy + bob;
+      angle = DIR_ANGLE[u.dir] + Math.sin(t * 1.9 + u.phase) * 0.022;
+    }
+
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.translate(cx, cy);
+
+    // Hint or Level 1 onboarding pulsing spotlight ring
+    if (isHinted || isLv1Guide) {
+      const pulse = 0.5 + 0.5 * Math.sin(t * 6);
+      ctx.save();
+      ctx.rotate(angle);
+      const rw = u.len === 1 ? ts * 0.48 : ts * (u.len * 0.49);
+      const rh = ts * 0.46;
+      roundRectPath(ctx, -rw - pulse * 4, -rh - pulse * 4, (rw + pulse * 4) * 2, (rh + pulse * 4) * 2, rh + 6);
+      ctx.strokeStyle = isHinted ? 'rgba(255, 222, 92, 0.92)' : 'rgba(255, 252, 232, 0.9)';
+      ctx.lineWidth = 3;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    ctx.rotate(angle);
+    ctx.scale(scale, scale);
+
+    if (u.kind === 'otter') {
+      drawOtterCraft(ts, t, u.phase, u.carryingPups > 0, !!overridePos);
+    } else if (u.kind === 'rescue') {
+      drawRescueBoat(ts, u.len, t, u.phase, u.carryingPups > 0, !!overridePos);
+    } else {
+      drawCargoBarge(ts, u.len, t, u.phase, !!overridePos);
+    }
+
+    ctx.restore();
+
+    // Level 1 clear unobtrusive onboarding chip on first otter before any move
+    if (isLv1Guide && !overridePos) {
+      const tagY = cy - ts * 0.58 + Math.sin(t * 4.5) * 2.5;
+      ctx.save();
+      const tw = 56, th = 20;
+      roundRectPath(ctx, cx - tw / 2, tagY - th / 2, tw, th, 10);
+      ctx.fillStyle = '#fff8ea';
+      ctx.fill();
+      ctx.strokeStyle = '#ee5c4b';
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      ctx.fillStyle = '#c53e2f';
+      ctx.font = '800 10.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('点我出航', cx, tagY + 0.5);
+      ctx.restore();
+    }
+  }
+
+  function drawOtterCraft(ts, t, phase, hasPup, isMoving) {
+    const r = ts * 0.36;
+
+    // Gentle foam wake when moving
+    if (isMoving) {
+      ctx.strokeStyle = 'rgba(255,255,255,0.75)';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(-r * 0.7, -r * 0.5);
+      ctx.lineTo(-r * 1.55, -r * 0.85);
+      ctx.moveTo(-r * 0.7, r * 0.5);
+      ctx.lineTo(-r * 1.55, r * 0.85);
+      ctx.stroke();
+    }
+
+    // Water drop shadow
+    ctx.beginPath();
+    ctx.ellipse(2, 4, r * 1.06, r * 0.96, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(7, 46, 62, 0.3)';
+    ctx.fill();
+
+    // Bright turquoise-and-cream inflatable rescue ring (3D shaded)
+    const ringGrad = ctx.createRadialGradient(-r * 0.25, -r * 0.25, r * 0.2, 0, 0, r * 1.05);
+    ringGrad.addColorStop(0, '#72f0ec');
+    ringGrad.addColorStop(0.65, '#19a7b8');
+    ringGrad.addColorStop(1, '#0e6a7c');
+    ctx.beginPath();
+    ctx.arc(0, 0, r, 0, Math.PI * 2);
+    ctx.fillStyle = ringGrad;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#fff9ee';
+    ctx.stroke();
+
+    // Bold forward arrow chevron on bow of float!
+    ctx.fillStyle = '#fff9ee';
+    ctx.strokeStyle = '#0d5364';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.moveTo(r * 1.18, 0);
+    ctx.lineTo(r * 0.62, -r * 0.42);
+    ctx.lineTo(r * 0.74, 0);
+    ctx.lineTo(r * 0.62, r * 0.42);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Cute chestnut rescue otter seated in the ring (facing forward +X!)
+    ctx.fillStyle = '#a0643b';
+    ctx.strokeStyle = '#5c3318';
+    ctx.lineWidth = 1.3;
+    // Rounded torso
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.1, 0, r * 0.56, r * 0.48, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Red rescue bandana/kerchief
+    ctx.fillStyle = '#ee5c4b';
+    ctx.beginPath();
+    ctx.arc(-r * 0.04, 0, r * 0.44, -Math.PI * 0.72, Math.PI * 0.72);
+    ctx.fill();
+
+    // Otter head
+    ctx.fillStyle = '#b47548';
+    ctx.beginPath();
+    ctx.arc(r * 0.12, 0, r * 0.42, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Ears
+    ctx.fillStyle = '#8b532d';
+    ctx.beginPath();
+    ctx.arc(-r * 0.05, -r * 0.36, r * 0.14, 0, Math.PI * 2);
+    ctx.arc(-r * 0.05, r * 0.36, r * 0.14, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Cream cheeks & snout
+    ctx.fillStyle = '#fce5c8';
+    ctx.beginPath();
+    ctx.ellipse(r * 0.3, 0, r * 0.19, r * 0.25, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Button nose
+    ctx.fillStyle = '#331b0e';
+    ctx.beginPath();
+    ctx.ellipse(r * 0.42, 0, r * 0.08, r * 0.1, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Expressive eyes (blink or happy arc while moving!)
+    const blinking = !isMoving && Math.sin(t * 1.4 + phase * 3) > 0.96;
+    ctx.fillStyle = '#17374b';
+    ctx.strokeStyle = '#17374b';
+    ctx.lineWidth = 1.4;
+    if (isMoving || blinking) {
+      ctx.beginPath();
+      ctx.arc(r * 0.18, -r * 0.16, r * 0.08, -Math.PI * 0.7, Math.PI * 0.7);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(r * 0.18, r * 0.16, r * 0.08, -Math.PI * 0.7, Math.PI * 0.7);
+      ctx.stroke();
+    } else {
+      ctx.beginPath();
+      ctx.arc(r * 0.2, -r * 0.16, r * 0.075, 0, Math.PI * 2);
+      ctx.arc(r * 0.2, r * 0.16, r * 0.075, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(r * 0.22, -r * 0.18, r * 0.028, 0, Math.PI * 2);
+      ctx.arc(r * 0.22, r * 0.14, r * 0.028, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Rescued pup piggybacking happily!
+    if (hasPup) {
+      ctx.fillStyle = '#c48554';
+      ctx.beginPath();
+      ctx.arc(-r * 0.42, 0, r * 0.24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#5c3318';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(-r * 0.36, -r * 0.08, r * 0.04, 0, Math.PI * 2);
+      ctx.arc(-r * 0.36, r * 0.08, r * 0.04, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawRescueBoat(ts, len, t, phase, hasPup, isMoving) {
+    const halfL = ts * (len * 0.45);
+    const halfW = ts * 0.34;
+
+    // Wake foam trail when gliding
+    if (isMoving) {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.78)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-halfL, -halfW * 0.45);
+      ctx.lineTo(-halfL - ts * 0.55, -halfW * 0.95);
+      ctx.moveTo(-halfL, halfW * 0.45);
+      ctx.lineTo(-halfL - ts * 0.55, halfW * 0.95);
+      ctx.stroke();
+    }
+
+    // 3D buoyant drop shadow in water
+    ctx.save();
+    ctx.translate(3, 5);
+    drawPointedHullPath(halfL, halfW);
+    ctx.fillStyle = 'rgba(7, 42, 58, 0.34)';
+    ctx.fill();
+    ctx.restore();
+
+    // Lower crimson hull rim (gives 3D freeboard depth)
+    drawPointedHullPath(halfL, halfW);
+    const hullGrad = ctx.createLinearGradient(0, -halfW, 0, halfW);
+    hullGrad.addColorStop(0, '#ff7b68');
+    hullGrad.addColorStop(0.5, '#ee5542');
+    hullGrad.addColorStop(1, '#b83223');
+    ctx.fillStyle = hullGrad;
+    ctx.fill();
+    ctx.lineWidth = 1.8;
+    ctx.strokeStyle = '#7e1e14';
+    ctx.stroke();
+
+    // Cream recessed 3D inner deck
+    drawPointedHullPath(halfL * 0.87, halfW * 0.74);
+    ctx.fillStyle = '#fff8ea';
+    ctx.fill();
+    ctx.strokeStyle = '#e2cfa8';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Cockpit cabin & glossy sky-blue windshield
+    roundRectPath(ctx, -halfL * 0.25, -halfW * 0.52, halfL * 0.62, halfW * 1.04, halfW * 0.32);
+    ctx.fillStyle = '#f8ecd4';
+    ctx.fill();
+    ctx.strokeStyle = '#c8aa7a';
+    ctx.lineWidth = 1.2;
+    ctx.stroke();
+
+    // Windshield glass
+    ctx.beginPath();
+    ctx.moveTo(halfL * 0.14, -halfW * 0.42);
+    ctx.quadraticCurveTo(halfL * 0.38, 0, halfL * 0.14, halfW * 0.42);
+    ctx.lineTo(halfL * 0.02, halfW * 0.34);
+    ctx.quadraticCurveTo(halfL * 0.2, 0, halfL * 0.02, -halfW * 0.34);
+    ctx.closePath();
+    ctx.fillStyle = '#259ec0';
+    ctx.fill();
+
+    // Bold crisp directional arrow on the pointed bow
+    ctx.fillStyle = '#ee5542';
+    ctx.beginPath();
+    ctx.moveTo(halfL * 0.84, 0);
+    ctx.lineTo(halfL * 0.42, -halfW * 0.38);
+    ctx.lineTo(halfL * 0.5, 0);
+    ctx.lineTo(halfL * 0.42, halfW * 0.38);
+    ctx.closePath();
+    ctx.fill();
+
+    // Mounted orange-and-white life buoy on the stern deck!
+    const buoyX = -halfL * 0.58;
+    const buoyR = halfW * 0.38;
+    ctx.beginPath();
+    ctx.arc(buoyX, 0, buoyR, 0, Math.PI * 2);
+    ctx.strokeStyle = '#ff6a36';
+    ctx.lineWidth = Math.max(2.6, halfW * 0.22);
+    ctx.stroke();
+    ctx.strokeStyle = '#fff9ee';
+    ctx.lineWidth = Math.max(2.6, halfW * 0.22);
+    for (let k = 0; k < 4; k++) {
+      ctx.beginPath();
+      ctx.arc(buoyX, 0, buoyR, k * Math.PI / 2 - 0.2, k * Math.PI / 2 + 0.2);
+      ctx.stroke();
+    }
+
+    // If rescued pup aboard, tiny happy otter peeking from deck!
+    if (hasPup) {
+      ctx.fillStyle = '#a86b3f';
+      ctx.beginPath();
+      ctx.arc(buoyX, 0, buoyR * 0.72, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#fae3c6';
+      ctx.beginPath();
+      ctx.arc(buoyX + buoyR * 0.22, 0, buoyR * 0.32, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  function drawPointedHullPath(halfL, halfW) {
+    ctx.beginPath();
+    ctx.moveTo(-halfL, -halfW * 0.82);
+    ctx.lineTo(halfL * 0.32, -halfW);
+    ctx.quadraticCurveTo(halfL * 0.86, -halfW * 0.65, halfL, 0);
+    ctx.quadraticCurveTo(halfL * 0.86, halfW * 0.65, halfL * 0.32, halfW);
+    ctx.lineTo(-halfL, halfW * 0.82);
+    ctx.quadraticCurveTo(-halfL * 1.07, 0, -halfL, -halfW * 0.82);
+    ctx.closePath();
+  }
+
+  function drawCargoBarge(ts, len, t, phase, isMoving) {
+    const halfL = ts * (len * 0.45);
+    const halfW = ts * 0.36;
+
+    if (isMoving) {
+      ctx.strokeStyle = 'rgba(235, 248, 255, 0.65)';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(-halfL, -halfW * 0.55);
+      ctx.lineTo(-halfL - ts * 0.45, -halfW * 0.9);
+      ctx.moveTo(-halfL, halfW * 0.55);
+      ctx.lineTo(-halfL - ts * 0.45, halfW * 0.9);
+      ctx.stroke();
+    }
+
+    // Shadow
+    ctx.save();
+    ctx.translate(3, 5);
+    roundRectPath(ctx, -halfL, -halfW, halfL * 2, halfW * 2, halfW * 0.35);
+    ctx.fillStyle = 'rgba(6, 38, 52, 0.36)';
+    ctx.fill();
+    ctx.restore();
+
+    // Heavy wooden barge hull (chunky squared-off silhouette)
+    roundRectPath(ctx, -halfL, -halfW, halfL * 2, halfW * 2, halfW * 0.35);
+    const woodGrad = ctx.createLinearGradient(0, -halfW, 0, halfW);
+    woodGrad.addColorStop(0, '#9d643d');
+    woodGrad.addColorStop(0.5, '#7c4b2b');
+    woodGrad.addColorStop(1, '#58331c');
+    ctx.fillStyle = woodGrad;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#3d2110';
+    ctx.stroke();
+
+    // Inner recessed timber plank deck
+    roundRectPath(ctx, -halfL * 0.88, -halfW * 0.78, halfL * 1.76, halfW * 1.56, halfW * 0.2);
+    ctx.fillStyle = '#b98356';
+    ctx.fill();
+    ctx.strokeStyle = '#6b3e22';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // 3D wooden cargo crate strapped on stern
+    const cw = halfL * 0.66;
+    const ch = halfW * 1.15;
+    roundRectPath(ctx, -halfL * 0.72, -ch / 2, cw, ch, 4);
+    ctx.fillStyle = '#d9aa6e';
+    ctx.fill();
+    ctx.strokeStyle = '#7e5227';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+    // Cross timber brace on crate
+    ctx.beginPath();
+    ctx.moveTo(-halfL * 0.72 + 3, -ch / 2 + 3);
+    ctx.lineTo(-halfL * 0.72 + cw - 3, ch / 2 - 3);
+    ctx.moveTo(-halfL * 0.72 + cw - 3, -ch / 2 + 3);
+    ctx.lineTo(-halfL * 0.72 + 3, ch / 2 - 3);
+    ctx.stroke();
+
+    // Iron bollards on bow corners
+    ctx.fillStyle = '#3b4a54';
+    ctx.beginPath();
+    ctx.arc(halfL * 0.74, -halfW * 0.56, 2.6, 0, Math.PI * 2);
+    ctx.arc(halfL * 0.74, halfW * 0.56, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // High-contrast golden-amber directional arrow on bow
+    ctx.fillStyle = '#ffd166';
+    ctx.strokeStyle = '#4a290b';
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(halfL * 0.84, 0);
+    ctx.lineTo(halfL * 0.3, -halfW * 0.44);
+    ctx.lineTo(halfL * 0.4, 0);
+    ctx.lineTo(halfL * 0.3, halfW * 0.44);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // --- Animation & Render Loop ---
+  function stepAnimation(dt) {
+    if (!anim) return;
+    anim.t += dt;
+    const p = Math.min(1, anim.t / anim.duration);
+
+    if (anim.type === 'exit') {
+      // Smooth ease-in-out acceleration out to sea
+      const ease = p < 0.25 ? (2 * p * p / 0.25) * 0.25 : (0.125 + (p - 0.25) * 1.1667);
+      const dist = Math.min(anim.maxTravel, ease * anim.maxTravel);
+      const bowGrid = samplePolyline(anim.trail, (anim.len - 1) + dist);
+      const [bx, by] = cellCenter(bowGrid[0], bowGrid[1]);
+
+      // Wake spray particles
+      if (Math.random() < 0.55) {
+        const sternGrid = samplePolyline(anim.trail, dist);
+        const [sx, sy] = cellCenter(sternGrid[0], sternGrid[1]);
+        particles.push({
+          x: sx + (Math.random() - 0.5) * 8,
+          y: sy + (Math.random() - 0.5) * 8,
+          vx: (Math.random() - 0.5) * 18,
+          vy: (Math.random() - 0.5) * 18,
+          r: 2 + Math.random() * 2.5,
+          color: 'rgba(235, 254, 255, 0.85)',
+          life: 0.32,
+          maxLife: 0.32
+        });
+      }
+
+      // Live synchronized pup rescues as bow crosses each pup tile!
+      for (const pe of anim.res.pupEvents) {
+        if (!anim.firedPups.has(pe.pupIdx) && dist >= pe.stepIndex - 0.15) {
+          anim.firedPups.add(pe.pupIdx);
+          pups[pe.pupIdx].rescued = true;
+          units[anim.unitIdx].carryingPups += 1;
+          const [px, py] = cellCenter(pe.pos[0], pe.pos[1]);
+          spawnBurst(px, py, '#ffd166', 12);
+          spawnRipple(px, py, '#fff8ea', layout.tileSize * 0.95);
+          spawnPopup(px, py - 10, '救起伙伴!', '#ffe37a');
+          updateHUD();
+        }
+      }
+
+      // Live synchronized lighthouse switch toggles as bow crosses switch buoy!
+      for (const se of anim.res.switchEvents) {
+        if (!anim.firedSwitches.has(se.stepIndex) && dist >= se.stepIndex - 0.1) {
+          anim.firedSwitches.add(se.stepIndex);
+          gates.forEach((g, i) => { g.open = se.gateSnap[i]; });
+          diverters.forEach((d, i) => { d.state = se.divSnap[i]; });
+          const [sx, sy] = cellCenter(se.pos[0], se.pos[1]);
+          const col = se.color === 'gold' ? '#ffd166' : '#ff7b6b';
+          spawnRipple(sx, sy, col, layout.tileSize * 1.4);
+          spawnBurst(sx, sy, col, 10);
+          spawnPopup(sx, sy - 10, se.color === 'gold' ? '金灯塔切换!' : '珊瑚灯切换!', col);
+        }
+      }
+
+      if (p >= 1) {
+        finishExitAnimation(anim);
+      }
+    } else {
+      // Blocked bump or cargo foul: surge out -> impact -> bounce back
+      if (p >= 0.45 && !anim.hitFired) {
+        anim.hitFired = true;
+        shakeMag = anim.type === 'foul_pup' ? 6 : 3.5;
+        const [bx, by] = cellCenter(anim.res.blockerPos[0], anim.res.blockerPos[1]);
+        spawnBurst(bx, by, anim.type === 'foul_pup' ? '#ff6a36' : '#ffffff', 12);
+        spawnRipple(bx, by, '#ff725e', layout.tileSize * 0.9);
+        highlightCell = {
+          r: anim.res.blockerPos[0],
+          c: anim.res.blockerPos[1],
+          color: '#ee5c4b',
+          ttl: anim.type === 'foul_pup' ? 99 : 1.15
+        };
+        if (anim.type === 'foul_pup') {
+          pups[anim.res.pupIdx].scaredTtl = 99;
+        } else {
+          showToast(anim.res.reason, true);
+        }
+      }
+      if (p >= 1) {
+        const wasFoul = anim.type === 'foul_pup';
+        const reason = anim.res.reason;
+        anim = null;
+        if (wasFoul) {
+          status = 'failed';
+          failReason = reason;
+          failIsFoul = true;
+          showFailCard('危险！差点撞翻小海獭', reason, '↶ 退回重选');
+          updateHUD();
+        } else {
+          status = 'playing';
+          updateHUD();
+        }
+      }
+    }
+  }
+
+  function renderFrame(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts;
+    clock += dt;
+
+    stepAnimation(dt);
+
+    // Decay transient effects
+    if (shakeMag > 0.05) shakeMag *= Math.pow(0.001, dt);
+    else shakeMag = 0;
+
+    if (highlightCell && highlightCell.ttl < 90) {
+      highlightCell.ttl -= dt;
+      if (highlightCell.ttl <= 0) highlightCell = null;
+    }
+
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt;
+      pt.y += pt.vy * dt;
+      pt.vx *= 0.94;
+      pt.vy *= 0.94;
+      pt.life -= dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = ripples.length - 1; i >= 0; i--) {
+      const rp = ripples[i];
+      rp.life -= dt;
+      rp.r = rp.maxR * (1 - rp.life / rp.maxLife);
+      if (rp.life <= 0) ripples.splice(i, 1);
+    }
+    for (let i = floatingPopups.length - 1; i >= 0; i--) {
+      const fp = floatingPopups[i];
+      fp.y -= 26 * dt;
+      fp.life -= dt;
+      if (fp.life <= 0) floatingPopups.splice(i, 1);
+    }
+
+    // Begin HiDPI canvas draw
+    ctx.save();
+    ctx.scale(layout.dpr, layout.dpr);
+
+    if (shakeMag > 0) {
+      ctx.translate((Math.random() - 0.5) * shakeMag * 2, (Math.random() - 0.5) * shakeMag * 2);
+    }
+
+    drawSeaBackdrop(clock);
+    drawSignalLines(clock);
+
+    // Board water features
+    for (const cu of currents) drawCurrentTile(cu, clock);
+    for (let i = 0; i < diverters.length; i++) drawDiverterTile(diverters[i], i, clock);
+    for (const sw of switches) drawSwitchBuoy(sw, clock);
+    for (let i = 0; i < gates.length; i++) drawGateTile(gates[i], i, clock);
+    for (const rk of rocks) drawReefRock(rk[0], rk[1], clock);
+    for (const p of pups) drawStrandedPup(p, clock);
+
+    // Highlighted blocker/deadlock warning ring
+    if (highlightCell) {
+      const [hx, hy] = cellCenter(highlightCell.r, highlightCell.c);
+      const pulse = 0.5 + 0.5 * Math.sin(clock * 9);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(hx, hy, layout.tileSize * (0.43 + pulse * 0.08), 0, Math.PI * 2);
+      ctx.strokeStyle = highlightCell.color;
+      ctx.lineWidth = 3.2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Expanding water ripples
+    for (const rp of ripples) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, rp.life / rp.maxLife);
+      ctx.beginPath();
+      ctx.arc(rp.x, rp.y, rp.r, 0, Math.PI * 2);
+      ctx.strokeStyle = rp.color;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // Static units
+    for (let i = 0; i < units.length; i++) {
+      if (anim && anim.unitIdx === i) continue;
+      drawUnit(units[i], clock, null);
+    }
+
+    // Animating unit on top
+    if (anim) {
+      const u = units[anim.unitIdx];
+      const p = Math.min(1, anim.t / anim.duration);
+      let dist = 0;
+      let alpha = 1;
+      if (anim.type === 'exit') {
+        const ease = p < 0.25 ? (2 * p * p / 0.25) * 0.25 : (0.125 + (p - 0.25) * 1.1667);
+        dist = Math.min(anim.maxTravel, ease * anim.maxTravel);
+        if (p > 0.78) alpha = Math.max(0, 1 - (p - 0.78) / 0.22);
+      } else {
+        // Surge out (0..0.45), bounce back (0.45..1)
+        const f = p < 0.45 ? Math.sin((p / 0.45) * (Math.PI / 2)) : Math.cos(((p - 0.45) / 0.55) * (Math.PI / 2));
+        dist = f * anim.maxTravel;
+      }
+
+      const bowP = samplePolyline(anim.trail, (anim.len - 1) + dist);
+      const sternP = samplePolyline(anim.trail, dist);
+      const [bx, by] = cellCenter(bowP[0], bowP[1]);
+      const [sx, sy] = cellCenter(sternP[0], sternP[1]);
+      const cx = (bx + sx) / 2;
+      const cy = (by + sy) / 2;
+      const ang = anim.len === 1
+        ? samplePolylineAngle(anim.trail, dist)
+        : Math.atan2(by - sy, bx - sx);
+
+      drawUnit(u, clock, { x: cx, y: cy, angle: ang, alpha });
+    }
+
+    // Water spray & celebration sparkles
+    for (const pt of particles) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Floating event popups
+    for (const fp of floatingPopups) {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, fp.life / fp.maxLife * 1.4));
+      ctx.font = '900 12.5px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.strokeStyle = 'rgba(15, 42, 58, 0.85)';
+      ctx.lineWidth = 3.2;
+      ctx.strokeText(fp.text, fp.x, fp.y);
+      ctx.fillStyle = fp.color;
+      ctx.fillText(fp.text, fp.x, fp.y);
+      ctx.restore();
+    }
+
+    ctx.restore();
+    requestAnimationFrame(renderFrame);
+  }
+
+  // --- Pointer (Touch + Mouse) Input Handling ---
+  function hitTestUnit(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const x = clientX - rect.left;
+    const y = clientY - rect.top;
+    const c = Math.floor((x - layout.boardX) / layout.tileSize);
+    const r = Math.floor((y - layout.boardY) / layout.tileSize);
+
+    // Direct cell match first
+    for (let i = 0; i < units.length; i++) {
+      const u = units[i];
+      if (u.exited) continue;
+      for (const [ur, uc] of u.cells) {
+        if (ur === r && uc === c) return i;
+      }
+    }
+
+    // Generous forgiveness radius (0.18 * tileSize) for iPhone thumbs
+    let bestIdx = -1;
+    let bestDist = layout.tileSize * 0.56;
+    for (let i = 0; i < units.length; i++) {
+      const u = units[i];
+      if (u.exited) continue;
+      for (const [ur, uc] of u.cells) {
+        const [ux, uy] = cellCenter(ur, uc);
+        const d = Math.hypot(x - ux, y - uy);
+        if (d < bestDist) {
+          bestDist = d;
+          bestIdx = i;
+        }
+      }
+    }
+    return bestIdx;
+  }
+
+  let pointerDownInfo = null;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (status !== 'playing') return;
+    const idx = hitTestUnit(e.clientX, e.clientY);
+    if (idx !== -1) {
+      pressedUnitId = units[idx].id;
+      pointerDownInfo = { idx, x: e.clientX, y: e.clientY };
+      if (canvas.setPointerCapture) {
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+    }
+  });
+
+  canvas.addEventListener('pointerup', (e) => {
+    pressedUnitId = null;
+    if (!pointerDownInfo) return;
+    const info = pointerDownInfo;
+    pointerDownInfo = null;
+    if (status !== 'playing') return;
+
+    // Accept tap on unit OR swipe along unit direction
+    const dx = e.clientX - info.x;
+    const dy = e.clientY - info.y;
+    const moved = Math.hypot(dx, dy);
+    if (moved < 24) {
+      triggerUnit(info.idx);
+    } else {
+      const u = units[info.idx];
+      const [dr, dc] = DELTA[u.dir];
+      const dot = dx * dc + dy * dr;
+      if (dot > 0 || hitTestUnit(e.clientX, e.clientY) === info.idx) {
+        triggerUnit(info.idx);
+      }
+    }
+  });
+
+  canvas.addEventListener('pointercancel', () => {
+    pressedUnitId = null;
+    pointerDownInfo = null;
+  });
+
+  // --- Toolbar & Modal Button Wiring ---
+  btnUndo.addEventListener('click', performUndo);
+  btnFailUndo.addEventListener('click', performUndo);
+  btnRetry.addEventListener('click', () => {
+    loadLevel(currentLevel, { resetRun: true });
+    showToast('已重置本关，重新规划撤离顺序！', false);
+  });
+  btnFailRetry.addEventListener('click', () => {
+    loadLevel(currentLevel, { resetRun: true });
+  });
+
+  btnHint.addEventListener('click', () => {
+    if (status !== 'playing') return;
+    const sim = currentSimState();
+    const res = solveBFS(sim, movesLimit - movesUsed);
+    if (res.solvable && res.firstIdx >= 0) {
+      usedHint = true;
+      hintUnitId = units[res.firstIdx].id;
+      const u = units[res.firstIdx];
+      const [ux, uy] = unitCenterCanvas(u);
+      spawnRipple(ux, uy, '#ffe066', layout.tileSize * 1.1);
+      const name = u.kind === 'barge' ? '木货驳' : (u.kind === 'rescue' ? '救援艇' : '救援海獭');
+      showToast('提示：先点击高亮的' + name + '出航！', false);
+    } else {
+      showToast('当前已无解，请点击撤销一步或重来！', true);
+    }
+  });
+
+  btnLevels.addEventListener('click', () => {
+    renderLevelsGrid();
+    levelsOverlay.classList.add('open');
+  });
+  btnCloseLevels.addEventListener('click', () => levelsOverlay.classList.remove('open'));
+  levelsOverlay.addEventListener('click', (e) => {
+    if (e.target === levelsOverlay) levelsOverlay.classList.remove('open');
+  });
+
+  btnLegend.addEventListener('click', () => legendOverlay.classList.add('open'));
+  btnCloseLegend.addEventListener('click', () => legendOverlay.classList.remove('open'));
+  btnLegendOk.addEventListener('click', () => legendOverlay.classList.remove('open'));
+  legendOverlay.addEventListener('click', (e) => {
+    if (e.target === legendOverlay) legendOverlay.classList.remove('open');
+  });
+
+  btnNext.addEventListener('click', () => {
+    if (currentLevel >= TOTAL_LEVELS) {
+      loadLevel(1, { resetSession: true });
+    } else {
+      loadLevel(currentLevel + 1);
+    }
+  });
+  btnWinReplay.addEventListener('click', () => {
+    loadLevel(currentLevel, { resetRun: true });
+  });
+  btnWinLevels.addEventListener('click', () => {
+    winOverlay.classList.remove('open');
+    renderLevelsGrid();
+    levelsOverlay.classList.add('open');
+  });
+
+  window.addEventListener('resize', computeLayout);
+
+  // --- Read-Only Inspection API: window.__dyState() ---
+  function getReadOnlyState() {
+    const rect = canvas.getBoundingClientRect();
+    return {
+      game: '潮汐救援队',
+      level: currentLevel,
+      totalLevels: TOTAL_LEVELS,
+      unlockedLevel: unlockedLevel,
+      levelTitle: levelData ? levelData.name : '',
+      status: status,
+      failReason: failReason,
+      score: score,
+      scoreCap: TOTAL_LEVELS * 100,
+      sessionMaxCleared: sessionMaxCleared,
+      runStarted: runStarted,
+      movesUsed: movesUsed,
+      movesLimit: movesLimit,
+      movesLeft: Math.max(0, movesLimit - movesUsed),
+      bumps: bumps,
+      canUndo: history.length > 0 || (status === 'failed' && failIsFoul),
+      grid: {
+        rows: levelData.rows,
+        cols: levelData.cols,
+        tileSize: layout.tileSize,
+        boardX: layout.boardX,
+        boardY: layout.boardY,
+        canvasWidth: layout.cssW,
+        canvasHeight: layout.cssH
+      },
+      units: units.map(u => {
+        const [cx, cy] = unitCenterCanvas(u);
+        return {
+          id: u.id,
+          kind: u.kind,
+          dir: u.dir,
+          cells: u.cells.map(c => [c[0], c[1]]),
+          exited: u.exited,
+          canvasX: Math.round(cx),
+          canvasY: Math.round(cy),
+          clientX: Math.round(rect.left + cx),
+          clientY: Math.round(rect.top + cy)
+        };
+      }),
+      pups: pups.map(p => ({ id: p.id, r: p.r, c: p.c, rescued: p.rescued })),
+      gates: gates.map(g => ({ r: g.r, c: g.c, color: g.color, open: g.open })),
+      switches: switches.map(s => ({ r: s.r, c: s.c, color: s.color })),
+      currents: currents.map(cu => ({ r: cu.r, c: cu.c, dir: cu.dir })),
+      diverters: diverters.map(d => ({
+        r: d.r, c: d.c, color: d.color,
+        dir: d.dirs[d.state],
+        dirs: d.dirs.slice(),
+        state: d.state
+      })),
+      rocks: rocks.map(rk => [rk[0], rk[1]]),
+      moveLog: moveLog.slice()
+    };
+  }
+
+  Object.defineProperty(window, '__dyState', {
+    value: getReadOnlyState,
+    writable: false,
+    configurable: false
+  });
+
+  // Boot directly onto playable bay (no blocking splash screen)
+  loadLevel(unlockedLevel);
+  requestAnimationFrame(renderFrame);
+})();
+window.addEventListener('DOMContentLoaded', () => window.Dreamyard?.ready(), {once: true});
+</script>
+</body>
+</html>

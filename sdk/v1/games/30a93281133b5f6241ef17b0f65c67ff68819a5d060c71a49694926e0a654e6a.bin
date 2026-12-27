@@ -1,0 +1,76 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04243e;touch-action:none;user-select:none}canvas{display:block;width:100%;height:100%;touch-action:none}</style></head><body><canvas id="sea"></canvas><script>
+const gameRound = window.Dreamyard?.createRound();
+
+const CFG={
+ width:360,
+ height:640,
+ lives:5,
+ pearlScore:20,
+ goal:30,
+ playerY:487,
+ margin:34,
+ speed:103,
+ acceleration:2.1,
+ maxSpeed:189,
+ waveTime:1.14,
+ minWave:.76,
+ pickup:32,
+ danger:27,
+ immunity:1.65,
+ follow:23,
+ comboTime:2.3,
+ maxCombo:5,
+ maxDelta:.033,
+ drift:15,
+ shakeTime:.26,
+ burstCount:15
+};
+const canvas=document.getElementById('sea'),c=canvas.getContext('2d'),W=CFG.width,H=CFG.height,PI=Math.PI,T=PI*2;
+let score,state,lives,pearls,combo,streak,inv,shake,x,target,elapsed,wave,objects,fx,drag=null,offset=0,time=0,last=0,scale=1,left=0,topY=0;
+const rand=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function resize(){let d=Math.min(devicePixelRatio||1,3),w=innerWidth,h=innerHeight;canvas.width=w*d;canvas.height=h*d;scale=Math.min(w/W,h/H);left=(w-W*scale)/2;topY=(h-H*scale)/2;c.setTransform(d*scale,0,0,d*scale,d*left,d*topY)}
+window.onresize=resize;resize();
+function reset(){gameRound?.reset();score=pearls=combo=streak=inv=shake=elapsed=0;lives=CFG.lives;state='ready';x=target=180;wave=.85;drag=null;fx=[];objects=[];add('p',180,333);add('j',73,240);add('p',282,155);add('p',133,72)}
+function add(type,a,y){objects.push({type,a,x:a,y,phase:rand(0,T)})}
+function oval(a,b,r,s,color){c.beginPath();c.ellipse(a,b,r,s,0,0,T);c.fillStyle=color;c.fill()}
+function path(points,color,width=0){c.beginPath();points(c);if(width){c.strokeStyle=color;c.lineWidth=width;c.lineCap='round';c.lineJoin='round';c.stroke()}else{c.fillStyle=color;c.fill()}}
+function box(a,b,w,h,r,color){c.beginPath();c.roundRect(a,b,w,h,r);c.fillStyle=color;c.fill()}
+function label(s,a,b,size,color='#fff',weight=700){c.fillStyle=color;c.font=weight+' '+size+'px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(s,a,b)}
+function glow(a,b,r,color){let g=c.createRadialGradient(a,b,0,a,b,r);g.addColorStop(0,color);g.addColorStop(1,'transparent');oval(a,b,r,r,g)}
+const bubbles=Array.from({length:43},()=>[rand(0,W),rand(0,H),rand(1,4),rand(7,27)]);
+const rocks=Array.from({length:25},(_,i)=>[i*16,rand(590,633),rand(19,43)]);
+function coral(a,b,s,color,flip){c.save();c.translate(a,b);c.scale(flip*s,s);function branch(u,v,len,ang,n){let X=u+Math.sin(ang)*len,Y=v-Math.cos(ang)*len;path(p=>{p.moveTo(u,v);p.quadraticCurveTo(u,Y+5,X,Y)},color,n*1.8);if(n>1){branch(X,Y,len*.72,ang+.54,n-1);branch(X,Y,len*.8,ang-.48,n-1)}}branch(0,0,28,.12,4);c.restore()}
+function background(){let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#28c6ce');g.addColorStop(.32,'#087eaa');g.addColorStop(.73,'#07416c');g.addColorStop(1,'#071e3b');c.fillStyle=g;c.fillRect(-500,-500,1360,1640);
+for(let i=0;i<6;i++){let a=i*89-60+Math.sin(time*.4+i)*12;path(p=>{p.moveTo(a,0);p.lineTo(a+25,0);p.lineTo(a-45,460);p.lineTo(a-148,460);p.closePath()},'#b0fff90e')}
+for(let j=0;j<3;j++)path(p=>{for(let i=-10;i<=370;i+=5){let y=5+j*9+Math.sin(i*.044+time+j)*4;p.lineTo(i,y)}},'#c5fff64a',2);
+for(let i=0;i<7;i++){let a=((time*13+i*63)%460)-50,b=165+Math.sin(i*8)*57+Math.sin(time+i)*6;c.save();c.translate(a,b);c.scale(.65+i%3*.17,.65+i%3*.17);oval(0,0,12,5,'#07567c66');path(p=>{p.moveTo(-8,0);p.lineTo(-18,-6);p.lineTo(-18,6)},'#07567c66');c.restore()}
+for(let [a,b,r,v] of bubbles){let y=H-((H-b+time*v)%H),u=a+Math.sin(time*.8+b)*6;c.strokeStyle='#b7faff42';c.lineWidth=.8;c.beginPath();c.arc(u,y,r,0,T);c.stroke();oval(u-r*.3,y-r*.4,r*.25,r*.25,'#edffff77')}
+for(let side of [0,1]){c.save();if(side){c.translate(W,0);c.scale(-1,1)}path(p=>{p.moveTo(0,295);p.bezierCurveTo(39,347,9,396,42,448);p.bezierCurveTo(70,490,26,525,102,640);p.lineTo(0,640)},'#073759');coral(13,537,.84,'#117586',1);c.restore()}
+for(let [a,b,r] of rocks)oval(a,b+20,r,r*1.5,'#082d49');coral(33,626,1.24,'#ce617b',1);coral(331,616,1.1,'#ef846c',-1);coral(69,643,.82,'#258f91',1);coral(288,653,.95,'#318e96',-1);
+for(let [a,b,r] of rocks){oval(a,b+47,r,r,'#0b243d');oval(a-4,b+30,r*.6,r*.2,'#17455a')}
+}
+function pearl(a,b,s=1){c.save();c.translate(a,b);c.scale(s,s);glow(0,0,33,'#fff4a5c9');let g=c.createRadialGradient(-4,-5,1,0,0,11);g.addColorStop(0,'white');g.addColorStop(.5,'#fffbd6');g.addColorStop(.8,'#ffdca3');g.addColorStop(1,'#e7999b');oval(0,0,10,10,g);oval(-3,-4,3,2,'white');let r=4+Math.sin(time*5+a)*1.5;path(p=>{p.moveTo(10,-12-r);p.lineTo(10,-12+r);p.moveTo(10-r,-12);p.lineTo(10+r,-12)},'#fffddb',1.7);c.restore()}
+function jelly(o){c.save();c.translate(o.x,o.y);let q=Math.sin(time*4+o.phase);glow(0,1,35,'#ec72ff55');for(let i=-2;i<=2;i++){let a=i*6;path(p=>{p.moveTo(a,2);p.bezierCurveTo(a+8*q,11,a-8*q,15,a+5*Math.sin(time*5+i),23-i*i*1.5)},i%2?'#e597ef':'#ffb5de',2.5)}c.scale(1+q*.05,1-q*.07);let g=c.createLinearGradient(0,-20,0,8);g.addColorStop(0,'#ffb8dc');g.addColorStop(1,'#a352cf');path(p=>{p.moveTo(-20,4);p.bezierCurveTo(-20,-25,20,-25,20,4);p.quadraticCurveTo(14,10,10,4);p.quadraticCurveTo(5,11,0,4);p.quadraticCurveTo(-5,11,-10,4);p.quadraticCurveTo(-16,10,-20,4)},g);oval(-7,-11,5,2.5,'#ffe0f599');for(let k of [-1,1]){oval(k*7,-3,2,2.8,'#542267');oval(k*7-.5,-4, .7,.8,'white')}path(p=>{p.moveTo(-2,0);p.quadraticCurveTo(0,-2,2,0)},'#692c76',1.2);c.restore()}
+function sub(){c.save();c.translate(x,CFG.playerY+Math.sin(time*3)*2);c.rotate(clamp((target-x)*.003,-.18,.18));if(inv>0&&Math.sin(time*32)<0)c.globalAlpha=.45;
+path(p=>{p.moveTo(-7,-13);p.lineTo(-7,-25);p.lineTo(3,-25)},'#f6ab37',5);box(1,-29,7,8,2,'#ffda71');box(-18,-21,29,13,6,'#f28a24');box(-35,-3,12,6,3,'#a3d7d5');oval(-35,0,3,4+Math.abs(Math.sin(time*22))*9,'#ffe3a0');path(p=>{p.moveTo(-19,-6);p.lineTo(-30,-15);p.lineTo(-29,13);p.lineTo(-15,6)},'#ef6a26');
+let g=c.createLinearGradient(0,-17,0,17);g.addColorStop(0,'#ffdb69');g.addColorStop(.4,'#ffa12b');g.addColorStop(1,'#e95420');oval(0,0,30,17,g);oval(-8,-11,12,2,'#ffe89b');oval(6,0,13,13,'#b85124');oval(6,-1,12,12,'#fff0bb');oval(6,-1,9.2,9.2,'#115778');oval(6,-2,7.7,7.7,'#27baca');oval(3,-5,3.4,2.4,'#d4ffff');oval(12,13,11,3,'#ed7229');oval(-15,2,3,3,'#b95422');oval(-15,1,2,2,'#ffd26c');oval(28,0,3,5,'#fff5ab');glow(30,0,15,'#ffe68c99');c.restore();
+for(let i=0;i<4;i++){let t=(time*1.5+i*.24)%1;oval(x-33-t*25,CFG.playerY+Math.sin(t*6+i)*4-t*9,3-t*2,3-t*2,'#b4ffff77')}}
+function burst(a,b,color,msg){for(let i=0;i<CFG.burstCount;i++){let k=rand(0,T),v=rand(22,110);fx.push({x:a,y:b,vx:Math.cos(k)*v,vy:Math.sin(k)*v,life:.55,color})}fx.push({x:a,y:b-18,vx:0,vy:-40,life:.8,color,msg})}
+function spawn(){let lanes=[51,115,180,245,309],i=Math.floor(rand(0,5));add('p',lanes[i],-22);let choices=lanes.filter(a=>Math.abs(a-lanes[i])>78);let j=Math.floor(rand(0,choices.length));add('j',choices.splice(j,1)[0],-22);if(pearls>=9&&choices.length&&Math.random()<.52)add('j',choices[0],-22)}
+function update(dt){time+=dt;for(let f of fx){f.x+=f.vx*dt;f.y+=f.vy*dt;f.life-=dt}fx=fx.filter(f=>f.life>0);shake=Math.max(0,shake-dt);if(state!=='playing')return;
+elapsed+=dt;inv=Math.max(0,inv-dt);streak-=dt;if(streak<=0)combo=0;x+=(target-x)*(1-Math.exp(-CFG.follow*dt));let speed=Math.min(CFG.maxSpeed,CFG.speed+elapsed*CFG.acceleration);wave-=dt;if(wave<=0){spawn();wave=Math.max(CFG.minWave,CFG.waveTime-elapsed*.009)}
+for(let o of objects){o.y+=speed*dt;o.x=o.a+Math.sin(o.phase+time*1.8)*(o.type==='p'?5:CFG.drift);let dx=o.x-x,dy=o.y-CFG.playerY;if(o.type==='p'&&Math.hypot(dx*.78,dy)<CFG.pickup){o.dead=true;pearls++;combo=Math.min(CFG.maxCombo,combo+1);streak=CFG.comboTime;score+=CFG.pearlScore;gameRound?.score(score);burst(o.x,o.y,'#fff2a5','+'+CFG.pearlScore);if(pearls>=CFG.goal){state='won';break}}else if(o.type==='j'&&!inv&&Math.hypot(dx*.74,dy)<CFG.danger){o.dead=true;lives--;combo=0;inv=CFG.immunity;shake=CFG.shakeTime;burst(x,CFG.playerY,'#ff9fae','−1');if(!lives){state='lost';gameRound?.score(score);break}}}objects=objects.filter(o=>!o.dead&&o.y<H+35)}
+function heart(a,b,on){c.save();c.translate(a,b);path(p=>{p.moveTo(0,8);p.bezierCurveTo(-18,-3,-7,-13,0,-6);p.bezierCurveTo(7,-13,18,-3,0,8)},on?'#ff8082':'#426681');if(on)oval(-4,-4,2,1.4,'#ffd4bb');c.restore()}
+function draw(){c.save();if(shake)c.translate(rand(-4,4),rand(-3,3));background();for(let o of objects)o.type==='p'?pearl(o.x,o.y+Math.sin(time*3+o.phase)*2):jelly(o);sub();for(let f of fx){c.globalAlpha=Math.min(1,f.life*3);if(f.msg)label(f.msg,f.x,f.y,19,f.color);else oval(f.x,f.y,2.4,2.4,f.color)}c.globalAlpha=1;c.restore();
+box(13,15,334,47,23,'#042945bd');pearl(37,38,.8);label(pearls+' / '+CFG.goal,80,39,16,'#fff2c4');label(String(score).padStart(4,'0'),181,38,22);for(let i=0;i<CFG.lives;i++)heart(234+i*24,39,i<lives);box(25,67,310,4,2,'#033e6277');if(pearls)box(25,67,310*pearls/CFG.goal,4,2,'#ffe38c');
+if(combo>1&&state==='playing'){label('连击 ×'+combo,180,92,16,'#fff2ab')}
+if(state==='ready'){label('橘艇寻珠',180,195,36,'#064467',900);label('橘艇寻珠',180,192,36,'#fff6d4',900);label('集齐 30 颗珍珠，避开水母',180,233,15,'#e2ffff');let d=Math.sin(time*3)*6;for(let k of [-1,1])path(p=>{let a=180+k*(60+d);p.moveTo(a-k*10,479);p.lineTo(a,487);p.lineTo(a-k*10,495)},'#d3ffff',3);box(68,546,224,45,23,'#ffbc55');box(68,542,224,45,23,'#ffe098');label('左右拖动，开始寻宝',180,565,17,'#713e24')}
+if(state==='won'||state==='lost'){c.fillStyle='#031a36a8';c.fillRect(0,0,W,H);box(38,190,284,256,30,'#073954f5');box(46,198,268,240,25,'#0d5068');pearl(180,210,1.5);label(state==='won'?'宝藏满舱！':'潜航结束',180,257,29,'#fff1bf',900);label('珍珠 '+pearls+' / '+CFG.goal,180,298,17,'#d1ffff');label(score+' 分',180,337,30);box(86,373,188,45,23,'#ffce72');label('再潜一次',180,396,18,'#633817')}}
+function pos(e){return (e.clientX-left)/scale}
+canvas.onpointerdown=e=>{if(drag!==null)return;if(state==='lost'||state==='won'){reset();return}drag=e.pointerId;canvas.setPointerCapture(drag);state='playing';gameRound?.start();let a=pos(e);offset=Math.abs(a-x)<45?x-a:0;target=clamp(a+offset,CFG.margin,W-CFG.margin)};
+canvas.onpointermove=e=>{if(e.pointerId===drag&&state==='playing')target=clamp(pos(e)+offset,CFG.margin,W-CFG.margin)};
+canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(e.pointerId===drag)drag=null};
+window.__gameState=()=>({score,state,lives,pearls,goal:CFG.goal,combo,x,target,invulnerable:inv,elapsed,objects:objects.map(o=>({type:o.type,x:o.x,y:o.y}))});
+function frame(now){let dt=Math.min(CFG.maxDelta,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(frame)}reset();requestAnimationFrame(frame);
+window.addEventListener('DOMContentLoaded', () => window.Dreamyard?.ready(), {once: true});
+</script></body></html>

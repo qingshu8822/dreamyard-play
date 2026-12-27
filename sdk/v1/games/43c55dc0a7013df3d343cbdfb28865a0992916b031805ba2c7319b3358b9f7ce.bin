@@ -1,0 +1,2048 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>错位理货箱 · 明亮果味杂货铺</title>
+<style>
+  :root {
+    --bg-top: #FFF8EC;
+    --bg-bot: #FDE5C6;
+    --ink: #4A2714;
+    --ink-soft: #85573C;
+    --coral: #FF6347;
+    --coral-deep: #E5472E;
+    --amber: #F59E0B;
+    --amber-soft: #FEF3C7;
+    --mint: #10B981;
+    --mint-bg: #ECFDF5;
+    --mint-border: #34D399;
+    --wood-dark: #A55E2A;
+    --wood-mid: #CF884A;
+    --wood-light: #E9B075;
+    --wood-bed: #F6DCBA;
+    --tray-bg: #FFF7EA;
+    --tray-rim: #D79A5E;
+    --tray-lip: #B9783E;
+    --slot-bg: #FBF0DC;
+    --slot-rim: #E7CCA6;
+    --cell-size: 62px;
+    --cell-gap: 6px;
+    --row-gap: 7px;
+    --tray-pad-y: 5px;
+    --tray-pad-x: 6px;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", system-ui, -apple-system, sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(circle at 20% 15%, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0) 45%),
+      radial-gradient(circle at 85% 82%, rgba(255, 198, 138, 0.45) 0%, rgba(255, 198, 138, 0) 50%),
+      linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bot) 100%);
+    touch-action: manipulation;
+  }
+
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: stretch;
+  }
+
+  #app {
+    position: relative;
+    width: 100%;
+    max-width: 460px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background:
+      radial-gradient(rgba(217, 154, 94, 0.13) 1.2px, transparent 1.2px) 0 0 / 16px 16px,
+      linear-gradient(180deg, #FFF9F0 0%, #FEEBD1 100%);
+    box-shadow: 0 0 36px rgba(133, 87, 60, 0.14);
+  }
+
+  /* Boutique Fruit Mart Awning */
+  .awning {
+    flex-shrink: 0;
+    height: 13px;
+    width: 100%;
+    position: relative;
+    background: repeating-linear-gradient(
+      90deg,
+      #FF6A52 0px,
+      #FF6A52 22px,
+      #FFFDF8 22px,
+      #FFFDF8 44px
+    );
+    box-shadow: 0 3px 6px rgba(181, 102, 53, 0.18);
+  }
+  .awning::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -5px;
+    height: 6px;
+    background:
+      radial-gradient(circle at 11px 0px, #FF6A52 6px, transparent 6.5px) 0 0 / 44px 6px repeat-x,
+      radial-gradient(circle at 33px 0px, #FFFDF8 6px, transparent 6.5px) 0 0 / 44px 6px repeat-x;
+    pointer-events: none;
+  }
+
+  /* Header Bar */
+  .header {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 10px 10px 4px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .brand-icon {
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    border-radius: 8px;
+    background: linear-gradient(145deg, #FF8266, #FF5942);
+    box-shadow: 0 2px 0 #CC3D28, 0 3px 8px rgba(255, 99, 71, 0.28);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .brand-title {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .level-pill {
+    font-size: 11px;
+    font-weight: 800;
+    color: #9A480F;
+    background: linear-gradient(180deg, #FEF0B8, #FDE083);
+    border: 1.5px solid #EAB308;
+    border-radius: 999px;
+    padding: 2px 8px;
+    white-space: nowrap;
+    box-shadow: 0 1px 0 rgba(180, 114, 14, 0.25);
+  }
+
+  .header-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .icon-btn {
+    appearance: none;
+    border: 1.5px solid #DFB17B;
+    background: linear-gradient(180deg, #FFFFFF, #FFF1DC);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 9px;
+    border-radius: 10px;
+    cursor: pointer;
+    box-shadow: 0 2px 0 #D39B61;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.15s ease;
+  }
+  .icon-btn:active {
+    transform: translateY(1.5px);
+    box-shadow: 0 0.5px 0 #D39B61;
+  }
+  .icon-btn.accent {
+    background: linear-gradient(180deg, #FFF7E0, #FFE2A8);
+    border-color: #E2A33A;
+    color: #8C440D;
+  }
+
+  /* Goal & HUD Strip */
+  .hud-card {
+    flex-shrink: 0;
+    margin: 2px 10px 6px;
+    padding: 7px 10px;
+    border-radius: 14px;
+    background: rgba(255, 253, 248, 0.92);
+    border: 1.5px solid #ECC99C;
+    box-shadow: 0 3px 10px rgba(173, 110, 52, 0.09);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .goal-box {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .goal-main {
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+  }
+
+  .goal-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--coral);
+    box-shadow: 0 0 0 3px rgba(255, 99, 71, 0.18);
+    flex-shrink: 0;
+  }
+
+  .goal-sub {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    white-space: nowrap;
+  }
+
+  .row-progress-tag {
+    color: #059669;
+    font-weight: 800;
+    background: #E8FBF1;
+    padding: 0 6px;
+    border-radius: 999px;
+  }
+
+  .stats-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .stat-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 54px;
+    padding: 3px 8px;
+    border-radius: 11px;
+    background: #FFF3DF;
+    border: 1.5px solid #EBC08A;
+    line-height: 1.15;
+  }
+
+  .stat-pill.moves {
+    background: linear-gradient(180deg, #FFF0E8, #FFDCCF);
+    border-color: #FF8E72;
+    min-width: 60px;
+  }
+
+  .stat-pill.moves.warn {
+    background: linear-gradient(180deg, #FFE4DC, #FFC4B3);
+    border-color: #EF4444;
+    animation: pulseWarn 0.9s ease-in-out infinite;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+
+  .stat-value {
+    font-size: 16px;
+    font-weight: 900;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+
+  .stat-pill.moves .stat-value {
+    color: #D9381E;
+  }
+
+  @keyframes pulseWarn {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+
+  /* Board Container */
+  #board-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    width: 100%;
+    padding: 2px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  #crate-frame {
+    position: relative;
+    padding: 8px;
+    border-radius: 20px;
+    background:
+      repeating-linear-gradient(
+        0deg,
+        rgba(165, 94, 42, 0.04) 0px,
+        rgba(165, 94, 42, 0.04) 2px,
+        transparent 2px,
+        transparent 8px
+      ),
+      linear-gradient(180deg, #E2A262 0%, #CA8446 100%);
+    border: 3px solid var(--wood-dark);
+    box-shadow:
+      inset 0 2px 0 rgba(255, 238, 212, 0.55),
+      inset 0 -3px 0 rgba(128, 68, 24, 0.35),
+      0 6px 0 #945222,
+      0 12px 24px rgba(112, 62, 24, 0.22);
+    display: flex;
+    flex-direction: column;
+    gap: var(--row-gap);
+  }
+
+  /* Corner brass studs */
+  #crate-frame::before,
+  #crate-frame::after {
+    content: "";
+    position: absolute;
+    left: 6px;
+    right: 6px;
+    height: 5px;
+    background:
+      radial-gradient(circle at 3px 2.5px, #FDE68A 0 2px, #9A5A22 2.3px, transparent 2.8px) left center / 8px 5px no-repeat,
+      radial-gradient(circle at 5px 2.5px, #FDE68A 0 2px, #9A5A22 2.3px, transparent 2.8px) right center / 8px 5px no-repeat;
+    pointer-events: none;
+  }
+  #crate-frame::before { top: 3px; }
+  #crate-frame::after { bottom: 3px; }
+
+  .crate-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: var(--cell-gap);
+    padding: var(--tray-pad-y) var(--tray-pad-x);
+    border-radius: 14px;
+    background: linear-gradient(180deg, #FFFBF2 0%, #F9E9CE 100%);
+    border: 2px solid var(--tray-rim);
+    border-bottom: 4px solid var(--tray-lip);
+    box-shadow: inset 0 2px 5px rgba(173, 114, 56, 0.14);
+    transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+    overflow: hidden;
+  }
+
+  .crate-row.sorted {
+    background: linear-gradient(180deg, #F2FFF8 0%, #DCFCEB 100%);
+    border-color: var(--mint-border);
+    border-bottom-color: #10B981;
+    box-shadow:
+      inset 0 2px 5px rgba(16, 185, 129, 0.12),
+      0 0 12px rgba(52, 211, 153, 0.25);
+  }
+
+  .crate-row.just-sorted::after {
+    content: "";
+    position: absolute;
+    top: -10%;
+    left: -60%;
+    width: 45%;
+    height: 120%;
+    background: linear-gradient(105deg, transparent 0%, rgba(255, 255, 255, 0.78) 50%, transparent 100%);
+    animation: trayShine 0.65s ease-out forwards;
+    pointer-events: none;
+  }
+
+  @keyframes trayShine {
+    from { left: -55%; }
+    to { left: 125%; }
+  }
+
+  .slot {
+    appearance: none;
+    position: relative;
+    width: var(--cell-size);
+    height: var(--cell-size);
+    padding: 4px;
+    border-radius: 12px;
+    border: 1.5px solid var(--slot-rim);
+    background:
+      radial-gradient(circle at 50% 72%, rgba(217, 168, 112, 0.16) 0%, transparent 62%),
+      var(--slot-bg);
+    box-shadow: inset 0 2px 4px rgba(163, 108, 55, 0.12);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.14s cubic-bezier(0.22, 1.3, 0.36, 1), border-color 0.15s ease, box-shadow 0.15s ease, background 0.2s ease;
+    outline: none;
+  }
+
+  .crate-row.sorted .slot {
+    background:
+      radial-gradient(circle at 50% 72%, rgba(16, 185, 129, 0.1) 0%, transparent 62%),
+      rgba(255, 255, 255, 0.78);
+    border-color: #A7F3D0;
+  }
+
+  .slot:active {
+    transform: scale(0.95);
+  }
+
+  .slot.selected {
+    transform: translateY(-4px) scale(1.06);
+    border: 2.5px solid var(--coral);
+    background: #FFFDF8;
+    box-shadow:
+      0 0 0 3px rgba(255, 99, 71, 0.24),
+      0 7px 14px rgba(229, 71, 46, 0.25);
+    z-index: 4;
+  }
+
+  .slot.selected .fruit-svg {
+    animation: selectedFloat 0.9s ease-in-out infinite;
+  }
+
+  .slot.selected::after {
+    content: "选";
+    position: absolute;
+    top: -6px;
+    right: -5px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: var(--coral);
+    color: #FFFFFF;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 18px;
+    text-align: center;
+    box-shadow: 0 2px 4px rgba(204, 55, 30, 0.35);
+    pointer-events: none;
+  }
+
+  .slot.hint-glow {
+    border: 2.5px dashed #F59E0B;
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.28);
+    animation: hintPulse 0.75s ease-in-out infinite;
+    z-index: 3;
+  }
+
+  @keyframes selectedFloat {
+    0%, 100% { transform: translateY(0) scale(1.03); }
+    50% { transform: translateY(-3px) scale(1.07); }
+  }
+
+  @keyframes hintPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.06); }
+  }
+
+  .fruit-svg {
+    width: 88%;
+    height: 88%;
+    display: block;
+    filter: drop-shadow(0 3px 2px rgba(102, 54, 18, 0.16));
+    transition: opacity 0.08s linear;
+    pointer-events: none;
+  }
+
+  .slot.anim-hide .fruit-svg {
+    opacity: 0;
+  }
+
+  .slot.landed .fruit-svg {
+    animation: fruitLand 0.28s cubic-bezier(0.22, 1.4, 0.36, 1);
+  }
+
+  @keyframes fruitLand {
+    0% { transform: scale(1.16, 0.84); }
+    45% { transform: scale(0.93, 1.08); }
+    75% { transform: scale(1.03, 0.98); }
+    100% { transform: scale(1, 1); }
+  }
+
+  .crate-row.just-sorted .fruit-svg {
+    animation: rowCelebrate 0.42s cubic-bezier(0.22, 1.35, 0.36, 1);
+  }
+
+  @keyframes rowCelebrate {
+    0% { transform: scale(1) translateY(0); }
+    40% { transform: scale(1.12) translateY(-4px); }
+    100% { transform: scale(1) translateY(0); }
+  }
+
+  /* Row status seal on right side of each tray */
+  .row-seal {
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    border-radius: 50%;
+    border: 2px dashed #D8A977;
+    background: rgba(255, 248, 236, 0.7);
+    color: #C49363;
+    font-size: 12px;
+    font-weight: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.25s cubic-bezier(0.22, 1.4, 0.36, 1);
+  }
+
+  .crate-row.sorted .row-seal {
+    border: 2px solid #059669;
+    background: linear-gradient(145deg, #34D399, #10B981);
+    color: #FFFFFF;
+    box-shadow: 0 2px 6px rgba(16, 185, 129, 0.35);
+    transform: scale(1.06);
+  }
+
+  /* Bottom Status & Retry Bar */
+  .footer-bar {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 5px 10px 9px;
+  }
+
+  .tip-pill {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    background: rgba(255, 252, 246, 0.85);
+    border: 1.5px solid #ECC99C;
+    border-radius: 11px;
+    padding: 6px 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tip-pill strong {
+    color: var(--coral-deep);
+  }
+
+  /* Flying Swap Animation Layer */
+  #fx-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+    z-index: 20;
+  }
+
+  .fly-token {
+    position: absolute;
+    will-change: transform;
+    filter: drop-shadow(0 8px 10px rgba(102, 54, 18, 0.26));
+  }
+
+  .sparkle {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: sparkleBurst 0.55s ease-out forwards;
+  }
+
+  @keyframes sparkleBurst {
+    0% { transform: translate(0, 0) scale(1); opacity: 1; }
+    100% { transform: translate(var(--dx), var(--dy)) scale(0.2); opacity: 0; }
+  }
+
+  .confetti {
+    position: absolute;
+    width: 9px;
+    height: 6px;
+    border-radius: 2px;
+    top: -12px;
+    animation: confettiFall var(--dur) ease-in forwards;
+  }
+
+  @keyframes confettiFall {
+    0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+    85% { opacity: 1; }
+    100% { transform: translateY(420px) rotate(var(--rot)); opacity: 0; }
+  }
+
+  /* Inline Stage Overlay (Level Clear / Win / Loss) */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 30;
+    background: rgba(74, 39, 20, 0.42);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease;
+  }
+
+  .overlay.show {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: 300px;
+    border-radius: 22px;
+    background: linear-gradient(180deg, #FFFDF8 0%, #FFF2DC 100%);
+    border: 3px solid #E5A96A;
+    box-shadow: 0 14px 36px rgba(74, 39, 20, 0.34);
+    padding: 18px 16px 16px;
+    text-align: center;
+    transform: translateY(14px) scale(0.95);
+    transition: transform 0.25s cubic-bezier(0.22, 1.35, 0.36, 1);
+  }
+
+  .overlay.show .modal-card {
+    transform: translateY(0) scale(1);
+  }
+
+  .modal-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 54px;
+    height: 54px;
+    border-radius: 18px;
+    margin-bottom: 8px;
+    font-size: 28px;
+    font-weight: 900;
+    color: #FFFFFF;
+    background: linear-gradient(145deg, #34D399, #059669);
+    box-shadow: 0 4px 0 #047857, 0 8px 16px rgba(16, 185, 129, 0.3);
+  }
+
+  .modal-badge.win-all {
+    background: linear-gradient(145deg, #FBBF24, #F97316);
+    box-shadow: 0 4px 0 #C2410C, 0 8px 16px rgba(249, 115, 22, 0.32);
+  }
+
+  .modal-badge.lost {
+    background: linear-gradient(145deg, #FB7185, #E11D48);
+    box-shadow: 0 4px 0 #9F1239, 0 8px 16px rgba(225, 29, 72, 0.28);
+  }
+
+  .modal-title {
+    margin: 0 0 4px;
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--ink);
+  }
+
+  .modal-desc {
+    margin: 0 0 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    line-height: 1.45;
+  }
+
+  .modal-metrics {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .metric-box {
+    flex: 1;
+    background: #FFF9EE;
+    border: 1.5px solid #ECC99C;
+    border-radius: 12px;
+    padding: 7px 6px;
+  }
+
+  .metric-label {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--ink-soft);
+  }
+
+  .metric-val {
+    font-size: 17px;
+    font-weight: 900;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .modal-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .btn-primary {
+    appearance: none;
+    width: 100%;
+    border: none;
+    border-radius: 13px;
+    padding: 11px 16px;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 900;
+    color: #FFFFFF;
+    background: linear-gradient(180deg, #FF7759 0%, #EA4A2E 100%);
+    box-shadow: 0 4px 0 #BC3119, 0 6px 14px rgba(234, 74, 46, 0.3);
+    cursor: pointer;
+    transition: transform 0.1s ease, box-shadow 0.1s ease;
+  }
+  .btn-primary:active {
+    transform: translateY(2px);
+    box-shadow: 0 2px 0 #BC3119;
+  }
+
+  .btn-primary.green {
+    background: linear-gradient(180deg, #2AD191 0%, #0EA36C 100%);
+    box-shadow: 0 4px 0 #087A50, 0 6px 14px rgba(14, 163, 108, 0.3);
+  }
+  .btn-primary.green:active {
+    box-shadow: 0 2px 0 #087A50;
+  }
+
+  .btn-secondary {
+    appearance: none;
+    width: 100%;
+    border: 1.5px solid #DFB17B;
+    border-radius: 12px;
+    padding: 8px 14px;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink-soft);
+    background: #FFF9EE;
+    cursor: pointer;
+  }
+  .btn-secondary:active {
+    background: #FDEFD8;
+  }
+
+  /* Compact adjustments for short screens (e.g. 320x460) */
+  @media (max-height: 540px) {
+    .awning { height: 9px; }
+    .header { padding: 7px 8px 3px; }
+    .brand-icon { width: 22px; height: 22px; border-radius: 6px; }
+    .brand-title { font-size: 14px; }
+    .level-pill { font-size: 10px; padding: 1px 6px; }
+    .icon-btn { font-size: 11px; padding: 4px 7px; border-radius: 8px; }
+    .hud-card { margin: 1px 8px 4px; padding: 5px 8px; border-radius: 11px; }
+    .goal-main { font-size: 12px; }
+    .goal-sub { font-size: 10px; }
+    .stat-pill { padding: 2px 6px; min-width: 48px; }
+    .stat-pill.moves { min-width: 52px; }
+    .stat-value { font-size: 14px; }
+    #board-wrap { padding: 1px 8px; }
+    #crate-frame { padding: 6px; border-radius: 16px; }
+    .crate-row { border-radius: 11px; border-bottom-width: 3px; }
+    .slot { border-radius: 10px; padding: 3px; }
+    .row-seal { width: 21px; height: 21px; font-size: 11px; }
+    .footer-bar { padding: 3px 8px 6px; gap: 6px; }
+    .tip-pill { font-size: 11px; padding: 4px 8px; }
+  }
+</style>
+</head>
+<body>
+  <!-- Shared persistent SVG gradient definitions -->
+  <svg aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;pointer-events:none">
+    <defs>
+      <radialGradient id="g-strawberry" cx="35%" cy="28%" r="72%">
+        <stop offset="0%" stop-color="#FF7891"/>
+        <stop offset="55%" stop-color="#F43F5E"/>
+        <stop offset="100%" stop-color="#BE123C"/>
+      </radialGradient>
+      <radialGradient id="g-orange" cx="32%" cy="28%" r="72%">
+        <stop offset="0%" stop-color="#FFD07B"/>
+        <stop offset="48%" stop-color="#FB8519"/>
+        <stop offset="100%" stop-color="#C84B09"/>
+      </radialGradient>
+      <radialGradient id="g-pear" cx="34%" cy="32%" r="72%">
+        <stop offset="0%" stop-color="#D9F99D"/>
+        <stop offset="52%" stop-color="#4ADE5E"/>
+        <stop offset="100%" stop-color="#15803D"/>
+      </radialGradient>
+      <radialGradient id="g-lemon" cx="35%" cy="30%" r="72%">
+        <stop offset="0%" stop-color="#FEF9C3"/>
+        <stop offset="50%" stop-color="#FACC15"/>
+        <stop offset="100%" stop-color="#CA8A04"/>
+      </radialGradient>
+      <radialGradient id="g-grape" cx="32%" cy="28%" r="75%">
+        <stop offset="0%" stop-color="#DDD6FE"/>
+        <stop offset="45%" stop-color="#8B5CF6"/>
+        <stop offset="100%" stop-color="#5B21B6"/>
+      </radialGradient>
+      <linearGradient id="g-leaf" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#6EE7B7"/>
+        <stop offset="100%" stop-color="#059669"/>
+      </linearGradient>
+    </defs>
+  </svg>
+
+  <main id="app" aria-label="错位理货箱小游戏">
+    <div class="awning" aria-hidden="true"></div>
+
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none">
+            <rect x="3" y="5" width="18" height="14" rx="3" fill="#FFF7EB" stroke="#9A3412" stroke-width="1.8"/>
+            <line x1="3" y1="12" x2="21" y2="12" stroke="#D97745" stroke-width="1.6"/>
+            <circle cx="8" cy="8.5" r="2" fill="#F43F5E"/>
+            <circle cx="16" cy="8.5" r="2" fill="#F97316"/>
+            <circle cx="8" cy="15.5" r="2" fill="#F97316"/>
+            <circle cx="16" cy="15.5" r="2" fill="#F43F5E"/>
+          </svg>
+        </div>
+        <h1 class="brand-title">错位理货箱</h1>
+        <span id="level-pill" class="level-pill">第 1/5 关</span>
+      </div>
+      <div class="header-actions">
+        <button id="hint-btn" class="icon-btn accent" type="button" aria-label="查看理货提示">提示</button>
+        <button id="restart-btn" class="icon-btn" type="button" aria-label="重新开始游戏">重开</button>
+      </div>
+    </header>
+
+    <section class="hud-card" aria-label="关卡目标与步数">
+      <div class="goal-box">
+        <div class="goal-main">
+          <span class="goal-dot" aria-hidden="true"></span>
+          <span>目标：每行摆同款水果</span>
+        </div>
+        <div class="goal-sub">
+          <span id="level-name">开门理货</span>
+          <span id="row-progress" class="row-progress-tag">已理齐 1/3 行</span>
+        </div>
+      </div>
+      <div class="stats-group">
+        <div id="moves-pill" class="stat-pill moves">
+          <span class="stat-label">剩余步数</span>
+          <span id="moves-val" class="stat-value">2</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">得分</span>
+          <span id="score-val" class="stat-value">0</span>
+        </div>
+      </div>
+    </section>
+
+    <section id="board-wrap" aria-label="水果理货箱区域">
+      <div id="crate-frame" role="grid" aria-label="理货箱格子"></div>
+    </section>
+
+    <footer class="footer-bar">
+      <div id="status-tip" class="tip-pill">点击两件水果互换 · 本关 <strong>1 步</strong>可理齐</div>
+      <button id="retry-level-btn" class="icon-btn" type="button" aria-label="重玩本关">重玩本关</button>
+    </footer>
+
+    <div id="fx-layer" aria-hidden="true"></div>
+
+    <div id="overlay" class="overlay" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-card">
+        <div id="modal-badge" class="modal-badge">✓</div>
+        <h2 id="modal-title" class="modal-title">理货完成！</h2>
+        <p id="modal-desc" class="modal-desc">货架整整齐齐，果香扑鼻！</p>
+        <div class="modal-metrics">
+          <div class="metric-box">
+            <div id="metric-1-label" class="metric-label">本关得分</div>
+            <div id="metric-1-val" class="metric-val">+200</div>
+          </div>
+          <div class="metric-box">
+            <div id="metric-2-label" class="metric-label">累计总分</div>
+            <div id="metric-2-val" class="metric-val">200</div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="modal-primary-btn" class="btn-primary green" type="button">下一关 →</button>
+          <button id="modal-secondary-btn" class="btn-secondary" type="button">重玩本关</button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+<script>
+const gameRound = window.Dreamyard?.createRound();
+
+(function () {
+  'use strict';
+
+  /* ==================== 1. Fruit Art Catalog ==================== */
+  const FRUITS = [
+    {
+      id: 0,
+      key: 'strawberry',
+      name: '鲜草莓',
+      color: '#F43F5E',
+      svg:
+        '<svg class="fruit-svg" viewBox="0 0 64 64" aria-hidden="true">' +
+          '<path d="M32 16 C45 16 53 25 49 39 C46 50 38 57 32 58 C26 57 18 50 15 39 C11 25 19 16 32 16 Z" fill="url(#g-strawberry)" stroke="#9F1239" stroke-width="2.2" stroke-linejoin="round"/>' +
+          '<ellipse cx="25" cy="29" rx="5.5" ry="9" transform="rotate(-18 25 29)" fill="#FFFFFF" opacity="0.28"/>' +
+          '<g fill="#FDE68A">' +
+            '<ellipse cx="24" cy="31" rx="1.6" ry="2.4" transform="rotate(-10 24 31)"/>' +
+            '<ellipse cx="32" cy="29" rx="1.6" ry="2.4"/>' +
+            '<ellipse cx="40" cy="31" rx="1.6" ry="2.4" transform="rotate(10 40 31)"/>' +
+            '<ellipse cx="27" cy="41" rx="1.6" ry="2.4" transform="rotate(-8 27 41)"/>' +
+            '<ellipse cx="37" cy="41" rx="1.6" ry="2.4" transform="rotate(8 37 41)"/>' +
+            '<ellipse cx="32" cy="49" rx="1.5" ry="2.2"/>' +
+          '</g>' +
+          '<path d="M32 18 C27 11 19 13 18 19 C23 20 27 19 32 21 C37 19 41 20 46 19 C45 13 37 11 32 18 Z" fill="url(#g-leaf)" stroke="#065F46" stroke-width="1.8" stroke-linejoin="round"/>' +
+          '<path d="M32 17 C31 11 33 8 36 7" fill="none" stroke="#065F46" stroke-width="2.4" stroke-linecap="round"/>' +
+        '</svg>'
+    },
+    {
+      id: 1,
+      key: 'orange',
+      name: '阳光橙',
+      color: '#F97316',
+      svg:
+        '<svg class="fruit-svg" viewBox="0 0 64 64" aria-hidden="true">' +
+          '<circle cx="32" cy="36" r="21" fill="url(#g-orange)" stroke="#9A3412" stroke-width="2.2"/>' +
+          '<path d="M20 29 C22 23 28 20 34 20" fill="none" stroke="#FFF7ED" stroke-width="3.6" stroke-linecap="round" opacity="0.65"/>' +
+          '<g fill="#C2410C" opacity="0.35">' +
+            '<circle cx="42" cy="34" r="1.4"/><circle cx="45" cy="40" r="1.3"/>' +
+            '<circle cx="39" cy="45" r="1.5"/><circle cx="24" cy="46" r="1.3"/>' +
+          '</g>' +
+          '<path d="M32 16 C32 12 31 9 29 8" fill="none" stroke="#78350F" stroke-width="2.6" stroke-linecap="round"/>' +
+          '<path d="M33 15 C38 8 47 9 49 15 C44 20 37 19 33 15 Z" fill="url(#g-leaf)" stroke="#065F46" stroke-width="1.8" stroke-linejoin="round"/>' +
+          '<path d="M35 15 L44 13" fill="none" stroke="#065F46" stroke-width="1.2" stroke-linecap="round" opacity="0.5"/>' +
+        '</svg>'
+    },
+    {
+      id: 2,
+      key: 'pear',
+      name: '青脆梨',
+      color: '#22C55E',
+      svg:
+        '<svg class="fruit-svg" viewBox="0 0 64 64" aria-hidden="true">' +
+          '<path d="M32 16 C38 16 41 21 42 27 C43 32 50 37 49 46 C48 54 41 58 32 58 C23 58 16 54 15 46 C14 37 21 32 22 27 C23 21 26 16 32 16 Z" fill="url(#g-pear)" stroke="#166534" stroke-width="2.2" stroke-linejoin="round"/>' +
+          '<path d="M23 41 C22 47 25 51 28 52" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" opacity="0.45"/>' +
+          '<ellipse cx="40" cy="44" rx="4.5" ry="3.2" fill="#FDA4AF" opacity="0.55"/>' +
+          '<path d="M32 16 C32 11 34 8 37 7" fill="none" stroke="#78350F" stroke-width="2.6" stroke-linecap="round"/>' +
+          '<path d="M31 14 C25 8 18 9 17 14 C21 18 27 17 31 14 Z" fill="url(#g-leaf)" stroke="#065F46" stroke-width="1.8" stroke-linejoin="round"/>' +
+        '</svg>'
+    },
+    {
+      id: 3,
+      key: 'lemon',
+      name: '香水柠',
+      color: '#EAB308',
+      svg:
+        '<svg class="fruit-svg" viewBox="0 0 64 64" aria-hidden="true">' +
+          '<path d="M12 36 C12 33 15 32 17 29 C21 22 27 19 34 19 C42 19 48 23 51 30 C53 32 56 33 56 36 C56 39 53 40 51 42 C48 49 41 53 33 53 C25 53 19 49 16 42 C14 40 12 39 12 36 Z" fill="url(#g-lemon)" stroke="#A16207" stroke-width="2.2" stroke-linejoin="round"/>' +
+          '<path d="M22 28 C26 24 33 23 39 24" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" opacity="0.72"/>' +
+          '<g fill="#B45309" opacity="0.32">' +
+            '<circle cx="43" cy="39" r="1.3"/><circle cx="38" cy="44" r="1.4"/><circle cx="28" cy="44" r="1.2"/>' +
+          '</g>' +
+          '<path d="M33 19 C36 11 45 10 47 16 C42 20 37 20 33 19 Z" fill="url(#g-leaf)" stroke="#065F46" stroke-width="1.8" stroke-linejoin="round"/>' +
+          '<path d="M32 19 C28 13 22 13 21 17 C25 20 29 20 32 19 Z" fill="url(#g-leaf)" stroke="#065F46" stroke-width="1.6" stroke-linejoin="round"/>' +
+        '</svg>'
+    },
+    {
+      id: 4,
+      key: 'grape',
+      name: '巨峰葡',
+      color: '#8B5CF6',
+      svg:
+        '<svg class="fruit-svg" viewBox="0 0 64 64" aria-hidden="true">' +
+          '<path d="M32 18 C32 12 35 8 39 8" fill="none" stroke="#78350F" stroke-width="2.5" stroke-linecap="round"/>' +
+          '<path d="M31 15 C25 9 18 11 18 16 C22 20 27 19 31 15 Z" fill="url(#g-leaf)" stroke="#065F46" stroke-width="1.8" stroke-linejoin="round"/>' +
+          '<g stroke="#4C1D95" stroke-width="1.9">' +
+            '<circle cx="23" cy="27" r="8" fill="url(#g-grape)"/>' +
+            '<circle cx="32" cy="26" r="8.2" fill="url(#g-grape)"/>' +
+            '<circle cx="41" cy="27" r="8" fill="url(#g-grape)"/>' +
+            '<circle cx="27" cy="37" r="8.2" fill="url(#g-grape)"/>' +
+            '<circle cx="37" cy="37" r="8.2" fill="url(#g-grape)"/>' +
+            '<circle cx="32" cy="48" r="8.2" fill="url(#g-grape)"/>' +
+          '</g>' +
+          '<g fill="#FFFFFF" opacity="0.62">' +
+            '<circle cx="20.5" cy="24.5" r="2"/><circle cx="29.5" cy="23.5" r="2"/>' +
+            '<circle cx="38.5" cy="24.5" r="2"/><circle cx="24.5" cy="34.5" r="2"/>' +
+            '<circle cx="34.5" cy="34.5" r="2"/><circle cx="29.5" cy="45.5" r="2"/>' +
+          '</g>' +
+        '</svg>'
+    }
+  ];
+
+  /* ==================== 2. Level Blueprints ==================== */
+  const LEVELS = [
+    {
+      level: 1,
+      name: '开门理货',
+      rows: 3,
+      cols: 3,
+      targetSwaps: 1,
+      maxMoves: 2,
+      minUnsortedRows: 2,
+      fixed: [
+        [0, 0, 1],
+        [1, 1, 0],
+        [2, 2, 2]
+      ]
+    },
+    {
+      level: 2,
+      name: '鲜果上架',
+      rows: 3,
+      cols: 4,
+      targetSwaps: 2,
+      maxMoves: 3,
+      minUnsortedRows: 3,
+      fallback: [
+        [0, 0, 0, 1],
+        [1, 0, 1, 2],
+        [1, 2, 2, 2]
+      ]
+    },
+    {
+      level: 3,
+      name: '柠檬补货',
+      rows: 4,
+      cols: 3,
+      targetSwaps: 3,
+      maxMoves: 4,
+      minUnsortedRows: 3,
+      fallback: [
+        [0, 0, 1],
+        [1, 2, 1],
+        [2, 0, 3],
+        [3, 2, 3]
+      ]
+    },
+    {
+      level: 4,
+      name: '满箱分拣',
+      rows: 4,
+      cols: 4,
+      targetSwaps: 4,
+      maxMoves: 5,
+      minUnsortedRows: 4,
+      fallback: [
+        [0, 2, 0, 1],
+        [0, 1, 0, 1],
+        [2, 1, 3, 2],
+        [3, 2, 3, 3]
+      ]
+    },
+    {
+      level: 5,
+      name: '店长盘点',
+      rows: 5,
+      cols: 4,
+      targetSwaps: 5,
+      maxMoves: 6,
+      minUnsortedRows: 4,
+      fallback: [
+        [0, 1, 0, 2],
+        [1, 0, 1, 3],
+        [2, 2, 4, 0],
+        [3, 4, 3, 1],
+        [4, 2, 3, 4]
+      ]
+    }
+  ];
+
+  /* ==================== 3. Exact Solvability & Min-Swap Solver ==================== */
+  const PERM_CACHE = {};
+
+  function getPermutations(n) {
+    if (PERM_CACHE[n]) return PERM_CACHE[n];
+    const out = [];
+    const arr = [];
+    for (let i = 0; i < n; i++) arr.push(i);
+    function gen(k) {
+      if (k === n) {
+        out.push(arr.slice());
+        return;
+      }
+      for (let i = k; i < n; i++) {
+        const tmp = arr[k];
+        arr[k] = arr[i];
+        arr[i] = tmp;
+        gen(k + 1);
+        arr[i] = arr[k];
+        arr[k] = tmp;
+      }
+    }
+    gen(0);
+    PERM_CACHE[n] = out;
+    return out;
+  }
+
+  function isRowSorted(row) {
+    const first = row[0];
+    for (let c = 1; c < row.length; c++) {
+      if (row[c] !== first) return false;
+    }
+    return true;
+  }
+
+  function countSortedRows(grid) {
+    let n = 0;
+    for (let r = 0; r < grid.length; r++) {
+      if (isRowSorted(grid[r])) n++;
+    }
+    return n;
+  }
+
+  function isBoardSolved(grid) {
+    return countSortedRows(grid) === grid.length;
+  }
+
+  function cloneGrid(grid) {
+    return grid.map(function (row) { return row.slice(); });
+  }
+
+  // Exact cycle-packing solver on Eulerian directed multigraph (R <= 5)
+  function solveEdgeMultigraph(EInit, R) {
+    const E = EInit.map(function (row) { return row.slice(); });
+    let twoCycles = 0;
+    let firstTwoCycle = null;
+
+    // Extracting 2-cycles is provably globally optimal
+    for (let u = 0; u < R; u++) {
+      for (let v = u + 1; v < R; v++) {
+        const pair = Math.min(E[u][v], E[v][u]);
+        if (pair > 0) {
+          twoCycles += pair;
+          E[u][v] -= pair;
+          E[v][u] -= pair;
+          if (!firstTwoCycle) firstTwoCycle = [u, v];
+        }
+      }
+    }
+
+    const memo = new Map();
+
+    function dfs() {
+      let su = -1;
+      let sv = -1;
+      outer: for (let u = 0; u < R; u++) {
+        for (let v = 0; v < R; v++) {
+          if (E[u][v] > 0) {
+            su = u;
+            sv = v;
+            break outer;
+          }
+        }
+      }
+      if (su === -1) return { count: 0, cycle: null };
+
+      let key = '';
+      for (let u = 0; u < R; u++) {
+        for (let v = 0; v < R; v++) {
+          if (u !== v) key += E[u][v] + ',';
+        }
+      }
+      if (memo.has(key)) return memo.get(key);
+
+      const cycles = [];
+      const path = [su, sv];
+      const visited = new Array(R).fill(false);
+      visited[su] = true;
+      visited[sv] = true;
+
+      function findPaths(curr) {
+        if (E[curr][su] > 0 && path.length >= 3) {
+          cycles.push(path.slice());
+        }
+        for (let nxt = 0; nxt < R; nxt++) {
+          if (!visited[nxt] && E[curr][nxt] > 0) {
+            visited[nxt] = true;
+            path.push(nxt);
+            findPaths(nxt);
+            path.pop();
+            visited[nxt] = false;
+          }
+        }
+      }
+      findPaths(sv);
+
+      let bestCount = -1;
+      let bestCycle = null;
+      for (let i = 0; i < cycles.length; i++) {
+        const cyc = cycles[i];
+        const len = cyc.length;
+        for (let j = 0; j < len; j++) {
+          E[cyc[j]][cyc[(j + 1) % len]]--;
+        }
+        const sub = dfs();
+        for (let j = 0; j < len; j++) {
+          E[cyc[j]][cyc[(j + 1) % len]]++;
+        }
+        if (sub.count + 1 > bestCount) {
+          bestCount = sub.count + 1;
+          bestCycle = cyc;
+        }
+      }
+
+      const result = { count: bestCount < 0 ? 0 : bestCount, cycle: bestCycle };
+      memo.set(key, result);
+      return result;
+    }
+
+    const rem = dfs();
+    return {
+      totalCycles: twoCycles + rem.count,
+      firstCycle: firstTwoCycle || rem.cycle
+    };
+  }
+
+  function analyzeBoard(grid) {
+    const R = grid.length;
+    const C = grid[0].length;
+    const counts = new Array(R).fill(0);
+    const rowCounts = [];
+
+    for (let r = 0; r < R; r++) {
+      const rc = new Array(R).fill(0);
+      for (let c = 0; c < C; c++) {
+        const v = grid[r][c];
+        if (v < 0 || v >= R) {
+          return { solvable: false, minSwaps: Infinity, nextSwap: null };
+        }
+        counts[v]++;
+        rc[v]++;
+      }
+      rowCounts.push(rc);
+    }
+
+    for (let t = 0; t < R; t++) {
+      if (counts[t] !== C) {
+        return { solvable: false, minSwaps: Infinity, nextSwap: null };
+      }
+    }
+
+    if (isBoardSolved(grid)) {
+      return { solvable: true, minSwaps: 0, nextSwap: null };
+    }
+
+    const perms = getPermutations(R);
+    let bestSwaps = Infinity;
+    let bestPerm = null;
+    let bestCycle = null;
+
+    for (let p = 0; p < perms.length; p++) {
+      const perm = perms[p]; // perm[row] = target fruit type for that row
+      const E = [];
+      let misplaced = 0;
+      for (let u = 0; u < R; u++) {
+        const eRow = new Array(R).fill(0);
+        for (let v = 0; v < R; v++) {
+          if (u !== v) {
+            const w = rowCounts[u][perm[v]];
+            eRow[v] = w;
+            misplaced += w;
+          }
+        }
+        E.push(eRow);
+      }
+
+      // Lower bound prune: max cycles <= floor(misplaced / 2)
+      if (misplaced - Math.floor(misplaced / 2) >= bestSwaps) continue;
+
+      const solved = solveEdgeMultigraph(E, R);
+      const swaps = misplaced - solved.totalCycles;
+      if (swaps < bestSwaps) {
+        bestSwaps = swaps;
+        bestPerm = perm;
+        bestCycle = solved.firstCycle;
+      }
+    }
+
+    let nextSwap = null;
+    if (bestCycle && bestCycle.length >= 2 && bestPerm) {
+      const u0 = bestCycle[0];
+      const u1 = bestCycle[1];
+      const u2 = bestCycle[2 % bestCycle.length];
+      const need0 = bestPerm[u1];
+      const need1 = bestPerm[u2];
+      let c0 = -1;
+      let c1 = -1;
+      for (let c = 0; c < C; c++) {
+        if (c0 === -1 && grid[u0][c] === need0) c0 = c;
+        if (c1 === -1 && grid[u1][c] === need1) c1 = c;
+      }
+      if (c0 !== -1 && c1 !== -1) {
+        nextSwap = [{ r: u0, c: c0 }, { r: u1, c: c1 }];
+      }
+    }
+
+    return {
+      solvable: bestSwaps < Infinity,
+      minSwaps: bestSwaps,
+      nextSwap: nextSwap
+    };
+  }
+
+  // Constructively prove a board is solvable in exact minSwaps by simulating the solver's moves
+  function verifySolvableBySimulation(grid, maxAllowed) {
+    const init = analyzeBoard(grid);
+    if (!init.solvable || init.minSwaps < 1 || init.minSwaps > maxAllowed) {
+      return { ok: false, minSwaps: init.minSwaps };
+    }
+    const sim = cloneGrid(grid);
+    for (let step = 0; step < init.minSwaps; step++) {
+      const cur = analyzeBoard(sim);
+      if (!cur.nextSwap) return { ok: false, minSwaps: init.minSwaps };
+      const a = cur.nextSwap[0];
+      const b = cur.nextSwap[1];
+      const tmp = sim[a.r][a.c];
+      sim[a.r][a.c] = sim[b.r][b.c];
+      sim[b.r][b.c] = tmp;
+    }
+    return { ok: isBoardSolved(sim), minSwaps: init.minSwaps };
+  }
+
+  function generateVerifiedGrid(cfg) {
+    if (cfg.fixed) {
+      const fixed = cloneGrid(cfg.fixed);
+      const check = verifySolvableBySimulation(fixed, cfg.maxMoves);
+      if (check.ok && check.minSwaps === cfg.targetSwaps) {
+        return { grid: fixed, minSwaps: check.minSwaps };
+      }
+    }
+
+    const R = cfg.rows;
+    const C = cfg.cols;
+
+    for (let attempt = 0; attempt < 160; attempt++) {
+      const grid = [];
+      for (let r = 0; r < R; r++) {
+        const row = [];
+        for (let c = 0; c < C; c++) row.push(r);
+        grid.push(row);
+      }
+
+      // Shuffle row fruit order slightly so fruit placements feel fresh each replay
+      const rowOrder = [];
+      for (let i = 0; i < R; i++) rowOrder.push(i);
+      for (let i = R - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        const t = rowOrder[i]; rowOrder[i] = rowOrder[j]; rowOrder[j] = t;
+      }
+      for (let r = 0; r < R; r++) {
+        for (let c = 0; c < C; c++) grid[r][c] = rowOrder[r];
+      }
+
+      // Apply targetSwaps to targetSwaps+2 random cross-row swaps
+      const extra = attempt % 3;
+      const numOps = cfg.targetSwaps + extra;
+      for (let op = 0; op < numOps; op++) {
+        const r1 = Math.floor(Math.random() * R);
+        let r2 = Math.floor(Math.random() * (R - 1));
+        if (r2 >= r1) r2++;
+        const c1 = Math.floor(Math.random() * C);
+        const c2 = Math.floor(Math.random() * C);
+        if (grid[r1][c1] !== grid[r2][c2]) {
+          const tmp = grid[r1][c1];
+          grid[r1][c1] = grid[r2][c2];
+          grid[r2][c2] = tmp;
+        }
+      }
+
+      const unsortedRows = R - countSortedRows(grid);
+      if (unsortedRows < cfg.minUnsortedRows) continue;
+
+      const check = verifySolvableBySimulation(grid, cfg.maxMoves);
+      if (check.ok && check.minSwaps === cfg.targetSwaps) {
+        return { grid: grid, minSwaps: check.minSwaps };
+      }
+    }
+
+    // Verified deterministic fallback
+    const fb = cloneGrid(cfg.fallback || cfg.fixed);
+    const fbCheck = verifySolvableBySimulation(fb, cfg.maxMoves);
+    return { grid: fb, minSwaps: fbCheck.minSwaps };
+  }
+
+  /* ==================== 5. Game State & DOM References ==================== */
+  const dom = {
+    app: document.getElementById('app'),
+    levelPill: document.getElementById('level-pill'),
+    levelName: document.getElementById('level-name'),
+    rowProgress: document.getElementById('row-progress'),
+    movesPill: document.getElementById('moves-pill'),
+    movesVal: document.getElementById('moves-val'),
+    scoreVal: document.getElementById('score-val'),
+    boardWrap: document.getElementById('board-wrap'),
+    crateFrame: document.getElementById('crate-frame'),
+    statusTip: document.getElementById('status-tip'),
+    hintBtn: document.getElementById('hint-btn'),
+    restartBtn: document.getElementById('restart-btn'),
+    retryLevelBtn: document.getElementById('retry-level-btn'),
+    fxLayer: document.getElementById('fx-layer'),
+    overlay: document.getElementById('overlay'),
+    modalBadge: document.getElementById('modal-badge'),
+    modalTitle: document.getElementById('modal-title'),
+    modalDesc: document.getElementById('modal-desc'),
+    metric1Label: document.getElementById('metric-1-label'),
+    metric1Val: document.getElementById('metric-1-val'),
+    metric2Label: document.getElementById('metric-2-label'),
+    metric2Val: document.getElementById('metric-2-val'),
+    modalPrimaryBtn: document.getElementById('modal-primary-btn'),
+    modalSecondaryBtn: document.getElementById('modal-secondary-btn')
+  };
+
+  const state = {
+    phase: 'playing', // 'playing' | 'level_clear' | 'won' | 'lost'
+    level: 1,
+    rows: 3,
+    cols: 3,
+    grid: [],
+    initialGrid: [],
+    initialMinSwaps: 1,
+    maxMoves: 2,
+    movesLeft: 2,
+    movesUsed: 0,
+    score: 0,
+    scoreAtLevelStart: 0,
+    selected: null,
+    hintCells: [],
+    hintTimer: null,
+    activeAnimCleanups: [],
+    runStarted: false,
+    runFinished: false
+  };
+
+  /* ==================== 6. Responsive Board Sizing ==================== */
+  function updateBoardSizing() {
+    const wrapW = dom.boardWrap.clientWidth;
+    const wrapH = dom.boardWrap.clientHeight;
+    if (!wrapW || !wrapH) return;
+
+    const compact = window.innerHeight <= 540 || wrapH < 345;
+    const cellGap = compact ? 5 : 6;
+    const rowGap = compact ? 5 : 7;
+    const trayPadY = compact ? 4 : 5;
+    const trayPadX = compact ? 5 : 6;
+    const sealW = compact ? 21 : 24;
+    const frameChrome = compact ? 18 : 22;
+    const rowVertOverhead = trayPadY * 2 + (compact ? 5 : 6);
+    const rowHorizOverhead = trayPadX * 2 + 4 + sealW;
+
+    const maxCellW = Math.floor((wrapW - frameChrome - rowHorizOverhead - state.cols * cellGap - 6) / state.cols);
+    const maxCellH = Math.floor((wrapH - frameChrome - state.rows * rowVertOverhead - (state.rows - 1) * rowGap - 6) / state.rows);
+    const cellSize = Math.max(36, Math.min(maxCellW, maxCellH, 86));
+
+    const root = document.documentElement.style;
+    root.setProperty('--cell-size', cellSize + 'px');
+    root.setProperty('--cell-gap', cellGap + 'px');
+    root.setProperty('--row-gap', rowGap + 'px');
+    root.setProperty('--tray-pad-y', trayPadY + 'px');
+    root.setProperty('--tray-pad-x', trayPadX + 'px');
+  }
+
+  /* ==================== 7. Visual FX Helpers ==================== */
+  function clearActiveSwapAnims() {
+    while (state.activeAnimCleanups.length > 0) {
+      const fn = state.activeAnimCleanups.pop();
+      try { fn(); } catch (_e) {}
+    }
+  }
+
+  function clearHint() {
+    if (state.hintTimer) {
+      clearTimeout(state.hintTimer);
+      state.hintTimer = null;
+    }
+    state.hintCells = [];
+    const glowEls = dom.crateFrame.querySelectorAll('.slot.hint-glow');
+    for (let i = 0; i < glowEls.length; i++) {
+      glowEls[i].classList.remove('hint-glow');
+    }
+  }
+
+  function getSlotEl(r, c) {
+    return dom.crateFrame.querySelector('.slot[data-row="' + r + '"][data-col="' + c + '"]');
+  }
+
+  function spawnRowSparkles(rowIndex) {
+    const rowEl = dom.crateFrame.querySelector('.crate-row[data-row="' + rowIndex + '"]');
+    if (!rowEl) return;
+    const appRect = dom.app.getBoundingClientRect();
+    const rect = rowEl.getBoundingClientRect();
+    const colors = ['#34D399', '#FBBF24', '#FF6347', '#A78BFA', '#FDE047'];
+    for (let i = 0; i < 10; i++) {
+      const dot = document.createElement('div');
+      dot.className = 'sparkle';
+      const px = rect.left - appRect.left + rect.width * (0.12 + 0.76 * (i / 9));
+      const py = rect.top - appRect.top + rect.height * 0.5;
+      const angle = (Math.random() * Math.PI * 2);
+      const dist = 16 + Math.random() * 26;
+      dot.style.left = px + 'px';
+      dot.style.top = py + 'px';
+      dot.style.background = colors[i % colors.length];
+      dot.style.setProperty('--dx', (Math.cos(angle) * dist).toFixed(1) + 'px');
+      dot.style.setProperty('--dy', (Math.sin(angle) * dist - 8).toFixed(1) + 'px');
+      dom.fxLayer.appendChild(dot);
+      setTimeout(function () { dot.remove(); }, 580);
+    }
+  }
+
+  function spawnConfetti(count) {
+    const appW = dom.app.clientWidth || 340;
+    const colors = ['#FF6347', '#FACC15', '#34D399', '#8B5CF6', '#FB923C', '#F43F5E'];
+    for (let i = 0; i < count; i++) {
+      const piece = document.createElement('div');
+      piece.className = 'confetti';
+      piece.style.left = (Math.random() * (appW - 14) + 7).toFixed(1) + 'px';
+      piece.style.background = colors[i % colors.length];
+      piece.style.setProperty('--dur', (0.85 + Math.random() * 0.65).toFixed(2) + 's');
+      piece.style.setProperty('--rot', ((Math.random() > 0.5 ? 1 : -1) * (240 + Math.random() * 320)).toFixed(0) + 'deg');
+      piece.style.animationDelay = (Math.random() * 0.28).toFixed(2) + 's';
+      dom.fxLayer.appendChild(piece);
+      setTimeout(function () { piece.remove(); }, 1850);
+    }
+  }
+
+  function animateSwapArc(a, b, fruitAFromA, fruitBFromB) {
+    const elA = getSlotEl(a.r, a.c);
+    const elB = getSlotEl(b.r, b.c);
+    if (!elA || !elB) return;
+
+    const appRect = dom.app.getBoundingClientRect();
+    const rectA = elA.getBoundingClientRect();
+    const rectB = elB.getBoundingClientRect();
+
+    elA.classList.add('anim-hide');
+    elB.classList.add('anim-hide');
+
+    function makeGhost(fruitId, rect) {
+      const wrap = document.createElement('div');
+      wrap.className = 'fly-token';
+      wrap.style.width = (rect.width * 0.86) + 'px';
+      wrap.style.height = (rect.height * 0.86) + 'px';
+      wrap.style.left = (rect.left - appRect.left + rect.width * 0.07) + 'px';
+      wrap.style.top = (rect.top - appRect.top + rect.height * 0.07) + 'px';
+      wrap.innerHTML = FRUITS[fruitId].svg;
+      dom.fxLayer.appendChild(wrap);
+      return wrap;
+    }
+
+    // After swap, fruitAFromA moves from A -> B, fruitBFromB moves from B -> A
+    const ghostA = makeGhost(fruitAFromA, rectA);
+    const ghostB = makeGhost(fruitBFromB, rectB);
+
+    const dx = rectB.left - rectA.left;
+    const dy = rectB.top - rectA.top;
+    const dist = Math.hypot(dx, dy) || 1;
+    const lift = Math.min(34, Math.max(16, dist * 0.22));
+    const nx = -dy / dist;
+    const ny = dx / dist;
+
+    const duration = 220;
+    const startTime = performance.now();
+    let rafId = 0;
+    let finished = false;
+
+    function finish() {
+      if (finished) return;
+      finished = true;
+      if (rafId) cancelAnimationFrame(rafId);
+      ghostA.remove();
+      ghostB.remove();
+      elA.classList.remove('anim-hide');
+      elB.classList.remove('anim-hide');
+      elA.classList.add('landed');
+      elB.classList.add('landed');
+      setTimeout(function () {
+        elA.classList.remove('landed');
+        elB.classList.remove('landed');
+      }, 300);
+    }
+
+    state.activeAnimCleanups.push(finish);
+
+    function step(now) {
+      if (finished) return;
+      const t = Math.min(1, (now - startTime) / duration);
+      // Smooth ease-out-cubic
+      const ease = 1 - Math.pow(1 - t, 3);
+      const arc = Math.sin(t * Math.PI);
+      const scale = 1 + 0.14 * arc;
+
+      const ax = dx * ease + nx * lift * arc;
+      const ay = dy * ease + ny * lift * arc;
+      const bx = -dx * ease - nx * lift * arc;
+      const by = -dy * ease - ny * lift * arc;
+
+      ghostA.style.transform = 'translate3d(' + ax.toFixed(1) + 'px,' + ay.toFixed(1) + 'px,0) scale(' + scale.toFixed(3) + ')';
+      ghostB.style.transform = 'translate3d(' + bx.toFixed(1) + 'px,' + by.toFixed(1) + 'px,0) scale(' + scale.toFixed(3) + ')';
+
+      if (t < 1) {
+        rafId = requestAnimationFrame(step);
+      } else {
+        finish();
+      }
+    }
+
+    rafId = requestAnimationFrame(step);
+  }
+
+  /* ==================== 8. Rendering ==================== */
+  function setTip(html) {
+    dom.statusTip.innerHTML = html;
+  }
+
+  function updateHUD() {
+    const cfg = LEVELS[state.level - 1];
+    const sorted = countSortedRows(state.grid);
+
+    dom.levelPill.textContent = '第 ' + state.level + '/' + LEVELS.length + ' 关';
+    dom.levelName.textContent = cfg.name;
+    dom.rowProgress.textContent = '已理齐 ' + sorted + '/' + state.rows + ' 行';
+    dom.movesVal.textContent = String(state.movesLeft);
+    dom.scoreVal.textContent = String(state.score);
+
+    if (state.phase === 'playing' && state.movesLeft <= 1) {
+      dom.movesPill.classList.add('warn');
+    } else {
+      dom.movesPill.classList.remove('warn');
+    }
+  }
+
+  function renderBoard(newlySortedRows) {
+    dom.crateFrame.innerHTML = '';
+
+    for (let r = 0; r < state.rows; r++) {
+      const sorted = isRowSorted(state.grid[r]);
+      const rowEl = document.createElement('div');
+      rowEl.className = 'crate-row' + (sorted ? ' sorted' : '');
+      if (newlySortedRows && newlySortedRows.indexOf(r) !== -1) {
+        rowEl.classList.add('just-sorted');
+      }
+      rowEl.dataset.row = String(r);
+      rowEl.setAttribute('role', 'row');
+
+      for (let c = 0; c < state.cols; c++) {
+        const fruitId = state.grid[r][c];
+        const fruit = FRUITS[fruitId];
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'slot';
+        if (state.selected && state.selected.r === r && state.selected.c === c) {
+          btn.classList.add('selected');
+        }
+        btn.dataset.row = String(r);
+        btn.dataset.col = String(c);
+        btn.dataset.fruit = fruit.key;
+        btn.setAttribute('role', 'gridcell');
+        btn.setAttribute('aria-label', '第' + (r + 1) + '行第' + (c + 1) + '格 ' + fruit.name);
+        btn.innerHTML = fruit.svg;
+        rowEl.appendChild(btn);
+      }
+
+      const seal = document.createElement('div');
+      seal.className = 'row-seal';
+      seal.setAttribute('aria-hidden', 'true');
+      seal.textContent = sorted ? '✓' : '···';
+      rowEl.appendChild(seal);
+
+      dom.crateFrame.appendChild(rowEl);
+    }
+
+    updateHUD();
+    updateBoardSizing();
+  }
+
+  function showOverlay(mode, detail) {
+    dom.modalBadge.className = 'modal-badge';
+    dom.modalPrimaryBtn.className = 'btn-primary';
+
+    if (mode === 'level_clear') {
+      dom.modalBadge.textContent = '✓';
+      dom.modalTitle.textContent = '第 ' + state.level + ' 关理齐啦！';
+      dom.modalDesc.textContent = detail.perfect
+        ? '仅用 ' + state.movesUsed + ' 步完美理货，获得步数与效率双加成！'
+        : '全箱水果整整齐齐，准备好迎接下一关升级货架！';
+      dom.metric1Label.textContent = '本关加分';
+      dom.metric1Val.textContent = '+' + detail.levelBonus;
+      dom.metric2Label.textContent = '累计总分';
+      dom.metric2Val.textContent = String(state.score);
+      dom.modalPrimaryBtn.classList.add('green');
+      dom.modalPrimaryBtn.textContent = '下一关 →';
+      dom.modalPrimaryBtn.dataset.action = 'next';
+      dom.modalSecondaryBtn.textContent = '重玩本关';
+      dom.modalSecondaryBtn.dataset.action = 'retry_level';
+      dom.modalSecondaryBtn.style.display = '';
+    } else if (mode === 'won') {
+      dom.modalBadge.classList.add('win-all');
+      dom.modalBadge.textContent = '★';
+      dom.modalTitle.textContent = '全店理货通关！';
+      dom.modalDesc.textContent = '5 关果味货箱全部理齐，你是最棒的果铺理货师！';
+      dom.metric1Label.textContent = '末关加分';
+      dom.metric1Val.textContent = '+' + detail.levelBonus;
+      dom.metric2Label.textContent = '最终总分';
+      dom.metric2Val.textContent = String(state.score);
+      dom.modalPrimaryBtn.classList.add('green');
+      dom.modalPrimaryBtn.textContent = '再来一局';
+      dom.modalPrimaryBtn.dataset.action = 'restart_run';
+      dom.modalSecondaryBtn.textContent = '重玩第 5 关';
+      dom.modalSecondaryBtn.dataset.action = 'retry_level';
+      dom.modalSecondaryBtn.style.display = '';
+    } else {
+      dom.modalBadge.classList.add('lost');
+      dom.modalBadge.textContent = '!';
+      dom.modalTitle.textContent = '步数用完啦';
+      dom.modalDesc.textContent = '已理齐 ' + detail.sorted + '/' + state.rows + ' 行，调整交换顺序就能过关！';
+      dom.metric1Label.textContent = '本关理齐';
+      dom.metric1Val.textContent = detail.sorted + '/' + state.rows + ' 行';
+      dom.metric2Label.textContent = '本局得分';
+      dom.metric2Val.textContent = String(state.score);
+      dom.modalPrimaryBtn.textContent = '重试本关';
+      dom.modalPrimaryBtn.dataset.action = 'retry_level';
+      dom.modalSecondaryBtn.textContent = '从第 1 关重玩';
+      dom.modalSecondaryBtn.dataset.action = 'restart_run';
+      dom.modalSecondaryBtn.style.display = '';
+    }
+
+    dom.overlay.classList.add('show');
+  }
+
+  function hideOverlay() {
+    dom.overlay.classList.remove('show');
+  }
+
+  /* ==================== 9. Core Game Flow ==================== */
+  function loadLevel(levelNumber, reuseInitialGrid) {if(reuseInitialGrid||levelNumber===1)gameRound?.reset();
+    clearActiveSwapAnims();
+    clearHint();
+    hideOverlay();
+
+    const cfg = LEVELS[levelNumber - 1];
+    state.level = cfg.level;
+    state.rows = cfg.rows;
+    state.cols = cfg.cols;
+    state.maxMoves = cfg.maxMoves;
+    state.movesLeft = cfg.maxMoves;
+    state.movesUsed = 0;
+    state.selected = null;
+    state.phase = 'playing';
+
+    if (reuseInitialGrid && state.initialGrid.length === cfg.rows) {
+      state.grid = cloneGrid(state.initialGrid);
+      state.score = state.scoreAtLevelStart;
+    } else {
+      const generated = generateVerifiedGrid(cfg);
+      state.grid = generated.grid;
+      state.initialGrid = cloneGrid(generated.grid);
+      state.initialMinSwaps = generated.minSwaps;
+      state.scoreAtLevelStart = state.score;
+    }
+
+    renderBoard([]);
+
+    if (state.level === 1) {
+      setTip('点击两件水果互换 · 本关 <strong>1 步</strong>即可理齐');
+    } else {
+      setTip('点击两件水果互换 · 本关最少 <strong>' + state.initialMinSwaps + ' 步</strong>理齐');
+    }
+  }
+
+  function startNewRun() {
+    state.score = 0;
+    state.scoreAtLevelStart = 0;
+    state.runStarted = false;
+    state.runFinished = false;
+    loadLevel(1, false);
+  }
+
+  function retryCurrentLevel() {
+    if (state.runFinished) {
+      state.runFinished = false;
+      state.runStarted = false;
+    }
+    loadLevel(state.level, true);
+  }
+
+  function triggerHint() {
+    if (state.phase !== 'playing') return;
+    clearHint();
+    const analysis = analyzeBoard(state.grid);
+    if (!analysis.nextSwap) return;
+
+    state.hintCells = analysis.nextSwap;
+    for (let i = 0; i < analysis.nextSwap.length; i++) {
+      const pos = analysis.nextSwap[i];
+      const el = getSlotEl(pos.r, pos.c);
+      if (el) el.classList.add('hint-glow');
+    }
+
+    const fA = FRUITS[state.grid[analysis.nextSwap[0].r][analysis.nextSwap[0].c]].name;
+    const fB = FRUITS[state.grid[analysis.nextSwap[1].r][analysis.nextSwap[1].c]].name;
+    setTip('提示：交换发光的 <strong>' + fA + '</strong> 与 <strong>' + fB + '</strong>');
+
+    state.hintTimer = setTimeout(clearHint, 2400);
+  }
+
+  function executeSwap(a, b) {
+    clearActiveSwapAnims();
+    clearHint();
+
+    // Emit start on first valid swap in this run
+    if (!state.runStarted) {
+      state.runStarted = true;
+
+    }
+
+    const prevSorted = [];
+    for (let r = 0; r < state.rows; r++) {
+      prevSorted.push(isRowSorted(state.grid[r]));
+    }
+
+    const fruitA = state.grid[a.r][a.c];
+    const fruitB = state.grid[b.r][b.c];
+
+    state.grid[a.r][a.c] = fruitB;
+    state.grid[b.r][b.c] = fruitA;
+    state.selected = null;
+    state.movesUsed += 1;gameRound?.start();
+    state.movesLeft = Math.max(0, state.movesLeft - 1);
+
+    const newlySorted = [];
+    for (let r = 0; r < state.rows; r++) {
+      if (!prevSorted[r] && isRowSorted(state.grid[r])) {
+        newlySorted.push(r);
+      }
+    }
+
+    renderBoard(newlySorted);
+    animateSwapArc(a, b, fruitA, fruitB);
+
+    for (let i = 0; i < newlySorted.length; i++) {
+      spawnRowSparkles(newlySorted[i]);
+    }
+
+    // Check Win / Loss immediately so state & postMessage are exact and race-free
+    if (isBoardSolved(state.grid)) {
+      const perfect = state.movesUsed <= state.initialMinSwaps;
+      const levelBonus = state.level * 100 + state.movesLeft * 50 + (perfect ? 50 : 0);
+      state.score += levelBonus;gameRound?.score(state.level);
+      updateHUD();
+
+      if (state.level < LEVELS.length) {
+        state.phase = 'level_clear';
+        setTip('太棒了！第 ' + state.level + ' 关全行理齐 <strong>+' + levelBonus + ' 分</strong>');
+        spawnConfetti(18);
+        setTimeout(function () {
+          if (state.phase === 'level_clear') {
+            showOverlay('level_clear', { levelBonus: levelBonus, perfect: perfect });
+          }
+        }, 260);
+      } else {
+        state.phase = 'won';
+        setTip('全店 5 关通关！总得分 <strong>' + state.score + ' 分</strong>');
+        if (!state.runFinished) {
+          state.runFinished = true;
+
+        }
+        spawnConfetti(34);
+        setTimeout(function () {
+          if (state.phase === 'won') {
+            showOverlay('won', { levelBonus: levelBonus, perfect: perfect });
+          }
+        }, 280);
+      }
+      return;
+    }
+
+    if (state.movesLeft <= 0) {
+      state.phase = 'lost';
+      const sorted = countSortedRows(state.grid);
+      state.score = state.scoreAtLevelStart + sorted * 25;gameRound?.score(state.level - 1);
+      updateHUD();
+      setTip('步数用尽，已理齐 ' + sorted + '/' + state.rows + ' 行');
+      if (!state.runFinished) {
+        state.runFinished = true;
+
+      }
+      setTimeout(function () {
+        if (state.phase === 'lost') {
+          showOverlay('lost', { sorted: sorted });
+        }
+      }, 260);
+      return;
+    }
+
+    // Still playing
+    const sortedNow = countSortedRows(state.grid);
+    if (newlySorted.length > 0) {
+      setTip('漂亮！已理齐 <strong>' + sortedNow + '/' + state.rows + ' 行</strong>，继续加油');
+    } else if (state.movesLeft === 1) {
+      setTip('还剩最后 <strong>1 步</strong>，瞄准错位水果再换哦');
+    } else {
+      setTip('已交换 · 还剩 <strong>' + state.movesLeft + ' 步</strong>，让每行同款');
+    }
+  }
+
+  function handleSlotTap(r, c) {
+    if (state.phase !== 'playing') return;
+
+    // Tapping same selected slot deselects it
+    if (state.selected && state.selected.r === r && state.selected.c === c) {
+      state.selected = null;
+      const el = getSlotEl(r, c);
+      if (el) el.classList.remove('selected');
+      setTip('已取消选择 · 点击两件水果互换');
+      return;
+    }
+
+    // First selection
+    if (!state.selected) {
+      state.selected = { r: r, c: c };
+      const el = getSlotEl(r, c);
+      if (el) el.classList.add('selected');
+      const fruitName = FRUITS[state.grid[r][c]].name;
+      setTip('已选 <strong>' + fruitName + '</strong>，再点另一件水果互换');
+      return;
+    }
+
+    // Second selection -> swap!
+    const first = state.selected;
+    if (state.grid[first.r][first.c] != null && state.grid[first.r][first.c] === state.grid[r][c]) {
+      state.selected = null;
+      const firstEl = getSlotEl(first.r, first.c);
+      if (firstEl) firstEl.classList.remove('selected');
+      setTip('同种水果无需交换，不扣步，请另选一对');
+      return;
+    }
+    executeSwap(first, { r: r, c: c });
+  }
+
+  /* ==================== 10. Event Wiring ==================== */
+  dom.crateFrame.addEventListener('click', function (ev) {
+    const slot = ev.target.closest('.slot');
+    if (!slot) return;
+    const r = parseInt(slot.dataset.row, 10);
+    const c = parseInt(slot.dataset.col, 10);
+    if (!isNaN(r) && !isNaN(c)) {
+      handleSlotTap(r, c);
+    }
+  });
+
+  // Tap blank background to deselect current item
+  dom.boardWrap.addEventListener('click', function (ev) {
+    if (state.phase === 'playing' && state.selected && !ev.target.closest('.slot')) {
+      const prev = getSlotEl(state.selected.r, state.selected.c);
+      if (prev) prev.classList.remove('selected');
+      state.selected = null;
+      setTip('点击两件水果互换 · 让每行同款');
+    }
+  });
+
+  dom.hintBtn.addEventListener('click', triggerHint);
+  dom.restartBtn.addEventListener('click', startNewRun);
+  dom.retryLevelBtn.addEventListener('click', retryCurrentLevel);
+
+  function handleModalAction(action) {
+    if (action === 'next') {
+      loadLevel(state.level + 1, false);
+    } else if (action === 'retry_level') {
+      retryCurrentLevel();
+    } else if (action === 'restart_run') {
+      startNewRun();
+    }
+  }
+
+  dom.modalPrimaryBtn.addEventListener('click', function () {
+    handleModalAction(dom.modalPrimaryBtn.dataset.action);
+  });
+
+  dom.modalSecondaryBtn.addEventListener('click', function () {
+    handleModalAction(dom.modalSecondaryBtn.dataset.action);
+  });
+
+  window.addEventListener('resize', updateBoardSizing);
+  if (typeof ResizeObserver !== 'undefined') {
+    const ro = new ResizeObserver(updateBoardSizing);
+    ro.observe(dom.boardWrap);
+  }
+
+  /* ==================== 11. Test Hook: window.__dreamyardState() ==================== */
+  window.__dreamyardState = function () {
+    const analysis = analyzeBoard(state.grid);
+    return {
+      game: '错位理货箱',
+      phase: state.phase,
+      level: state.level,
+      totalLevels: LEVELS.length,
+      rows: state.rows,
+      cols: state.cols,
+      score: state.score,
+      movesLeft: state.movesLeft,
+      movesUsed: state.movesUsed,
+      maxMoves: state.maxMoves,
+      sortedRows: countSortedRows(state.grid),
+      totalRows: state.rows,
+      selected: state.selected ? { row: state.selected.r, col: state.selected.c } : null,
+      solvable: analysis.solvable,
+      minSwapsRemaining: analysis.minSwaps,
+      initialMinSwaps: state.initialMinSwaps,
+      solutionNextSwap: analysis.nextSwap
+        ? [
+            { row: analysis.nextSwap[0].r, col: analysis.nextSwap[0].c },
+            { row: analysis.nextSwap[1].r, col: analysis.nextSwap[1].c }
+          ]
+        : null,
+      grid: state.grid.map(function (row) {
+        return row.map(function (id) { return FRUITS[id].key; });
+      }),
+      runStarted: state.runStarted,
+      runFinished: state.runFinished,
+      win: state.phase === 'won' ? true : state.phase === 'lost' ? false : null
+    };
+  };
+
+  /* ==================== 12. Immediate Boot (No Start Screen) ==================== */
+  startNewRun();
+  requestAnimationFrame(updateBoardSizing);
+})();
+window.addEventListener('DOMContentLoaded', () => window.Dreamyard?.ready(), {once: true});
+</script>
+</body>
+</html>

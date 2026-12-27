@@ -1,0 +1,1694 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>博物馆夜班</title>
+<style>
+  :root {
+    --bg-deep: #0b1020;
+    --bg-panel: #141c32;
+    --bg-card: #19233d;
+    --brass: #e7b95a;
+    --brass-soft: #f6d98c;
+    --brass-dark: #8c6426;
+    --ink: #f4efe3;
+    --ink-dim: #a8b2cc;
+    --emerald: #44d49c;
+    --cyan: #5ce1e6;
+    --coral: #ff6269;
+    --border: rgba(231, 185, 90, 0.28);
+  }
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 18%, #1d2848 0%, #0d1326 62%, #070b16 100%);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+  #app {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    padding: env(safe-area-inset-top, 0px) 6px env(safe-area-inset-bottom, 0px);
+  }
+  /* Top HUD */
+  .hud {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 6px 4px 4px;
+    min-height: 40px;
+  }
+  .level-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 9px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #222e4f 0%, #151e37 100%);
+    border: 1px solid rgba(231, 185, 90, 0.42);
+    color: var(--brass-soft);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.35), inset 0 1px 0 rgba(255,240,200,0.12);
+    white-space: nowrap;
+  }
+  .level-pill:active { transform: scale(0.96); }
+  .level-pill .lv-num {
+    background: rgba(231, 185, 90, 0.2);
+    color: var(--brass-soft);
+    padding: 1px 5px;
+    border-radius: 5px;
+    font-size: 11px;
+  }
+  .hud-mid {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 4px 7px;
+    border-radius: 8px;
+    background: rgba(15, 22, 42, 0.85);
+    border: 1px solid rgba(168, 178, 204, 0.22);
+    color: var(--ink);
+    white-space: nowrap;
+  }
+  .chip.relic-done {
+    border-color: rgba(68, 212, 156, 0.6);
+    color: var(--emerald);
+  }
+  .chip.key-chip {
+    border-color: rgba(231, 185, 90, 0.55);
+    color: var(--brass-soft);
+  }
+  .chip.score-chip {
+    border-color: rgba(231, 185, 90, 0.35);
+    color: var(--brass-soft);
+  }
+  .icon-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    border: 1px solid var(--border);
+    background: linear-gradient(180deg, #212c4b 0%, #151e37 100%);
+    color: var(--brass-soft);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    cursor: pointer;
+    flex: 0 0 auto;
+  }
+  .icon-btn:active { transform: scale(0.93); }
+
+  /* Objective Banner */
+  .banner {
+    flex: 0 0 auto;
+    margin: 0 4px 4px;
+    padding: 4px 10px;
+    border-radius: 9px;
+    background: linear-gradient(90deg, rgba(25, 35, 62, 0.92), rgba(33, 44, 76, 0.86));
+    border: 1px solid rgba(231, 185, 90, 0.24);
+    font-size: 11.5px;
+    line-height: 1.3;
+    color: #efe7d5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 26px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  .banner.warn {
+    border-color: rgba(255, 98, 105, 0.72);
+    background: linear-gradient(90deg, rgba(72, 23, 35, 0.94), rgba(52, 20, 34, 0.92));
+    color: #ffd5d7;
+  }
+  .banner.good {
+    border-color: rgba(68, 212, 156, 0.72);
+    background: linear-gradient(90deg, rgba(18, 56, 48, 0.94), rgba(20, 48, 46, 0.9));
+    color: #cffae6;
+  }
+  .banner.decoy {
+    border-color: rgba(92, 225, 230, 0.72);
+    background: linear-gradient(90deg, rgba(18, 48, 62, 0.94), rgba(22, 42, 60, 0.92));
+    color: #d6fbff;
+  }
+  .banner-tag {
+    flex: 0 0 auto;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: rgba(231, 185, 90, 0.18);
+    color: var(--brass-soft);
+    letter-spacing: 0.3px;
+  }
+
+  /* Playfield Stage */
+  .stage-wrap {
+    flex: 1 1 auto;
+    min-height: 0;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  canvas#game {
+    display: block;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
+    cursor: grab;
+  }
+  canvas#game.dragging { cursor: grabbing; }
+
+  /* Bottom Control Dock */
+  .dock {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: 1.18fr 1.12fr 0.95fr 0.75fr;
+    gap: 6px;
+    padding: 5px 4px 7px;
+  }
+  .act-btn {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    height: 42px;
+    padding: 0 6px;
+    border-radius: 11px;
+    border: 1px solid rgba(231, 185, 90, 0.34);
+    background: linear-gradient(180deg, #253358 0%, #17213c 100%);
+    color: var(--ink);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.36), inset 0 1px 0 rgba(255, 240, 200, 0.14);
+    transition: transform 0.1s, border-color 0.15s, opacity 0.15s;
+    white-space: nowrap;
+  }
+  .act-btn:active:not(:disabled) { transform: scale(0.95); }
+  .act-btn:disabled {
+    opacity: 0.42;
+    cursor: default;
+  }
+  .act-btn.primary {
+    border-color: rgba(231, 185, 90, 0.65);
+    background: linear-gradient(180deg, #3b3556 0%, #242140 100%);
+    color: var(--brass-soft);
+  }
+  .act-btn.decoy-on {
+    border-color: var(--cyan);
+    background: linear-gradient(180deg, #1b4e63 0%, #113447 100%);
+    color: #e3fdff;
+    box-shadow: 0 0 14px rgba(92, 225, 230, 0.35);
+  }
+  .act-btn .badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border-radius: 99px;
+    background: rgba(231, 185, 90, 0.24);
+    color: var(--brass-soft);
+    font-size: 10px;
+    font-weight: 800;
+  }
+
+  /* Overlay Cards (Caught / Won / Level Select) */
+  .overlay {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    background: rgba(7, 10, 20, 0.56);
+    backdrop-filter: blur(2px);
+    -webkit-backdrop-filter: blur(2px);
+    z-index: 20;
+  }
+  .overlay.show { display: flex; }
+  @media(max-width:360px){
+    .hud,.hud-mid {gap:2px}
+    .chip{font-size:10px;padding:3px}
+    .level-pill{padding:3px 5px;gap:2px;font-size:10px}
+    .banner{min-height:34px}
+    .hud-mid .score-chip{display:none}
+  }
+  .overlay.bottom-sheet {
+    align-items: flex-end;
+    background: linear-gradient(180deg, rgba(7, 10, 20, 0.08) 0%, rgba(7, 10, 20, 0.62) 72%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .card {
+    width: 100%;
+    max-width: 340px;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #212c4d 0%, #131b32 100%);
+    border: 1.5px solid rgba(231, 185, 90, 0.48);
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 244, 210, 0.14);
+    padding: 14px 14px 12px;
+    text-align: center;
+    animation: popIn 0.2s ease-out;
+  }
+  .card.danger {
+    border-color: rgba(255, 98, 105, 0.68);
+    background: linear-gradient(180deg, #341b2b 0%, #1a1223 100%);
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: translateY(12px) scale(0.96); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  .card-title {
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--brass-soft);
+    margin: 0 0 4px;
+    letter-spacing: 0.4px;
+  }
+  .card.danger .card-title { color: #ff999e; }
+  .card-sub {
+    font-size: 12px;
+    color: var(--ink-dim);
+    margin: 0 0 10px;
+    line-height: 1.45;
+  }
+  .stars-row {
+    display: flex;
+    justify-content: center;
+    gap: 8px;
+    margin: 6px 0 8px;
+    font-size: 24px;
+  }
+  .star-on { color: #ffd45c; text-shadow: 0 0 12px rgba(255, 212, 92, 0.65); }
+  .star-off { color: rgba(255, 255, 255, 0.16); }
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin: 8px 0 12px;
+  }
+  .stat-box {
+    background: rgba(9, 14, 28, 0.55);
+    border: 1px solid rgba(231, 185, 90, 0.2);
+    border-radius: 10px;
+    padding: 6px 8px;
+  }
+  .stat-lbl { font-size: 10px; color: var(--ink-dim); }
+  .stat-val { font-size: 14px; font-weight: 800; color: var(--ink); margin-top: 2px; }
+  .card-actions {
+    display: flex;
+    gap: 8px;
+  }
+  .cta {
+    flex: 1;
+    height: 38px;
+    border-radius: 10px;
+    border: 1px solid rgba(231, 185, 90, 0.45);
+    background: linear-gradient(180deg, #27355b 0%, #18223d 100%);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .cta.gold {
+    background: linear-gradient(180deg, #f0c869 0%, #c89232 100%);
+    border-color: #ffe39a;
+    color: #1f1404;
+    box-shadow: 0 4px 14px rgba(231, 185, 90, 0.32);
+  }
+  .cta:active { transform: scale(0.96); }
+
+  /* Level Select Modal */
+  .modal-card {
+    width: 100%;
+    max-width: 390px;
+    max-height: 86%;
+    display: flex;
+    flex-direction: column;
+    border-radius: 16px;
+    background: linear-gradient(180deg, #1b2542 0%, #10172b 100%);
+    border: 1.5px solid rgba(231, 185, 90, 0.45);
+    box-shadow: 0 18px 44px rgba(0,0,0,0.72);
+    overflow: hidden;
+  }
+  .modal-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(231, 185, 90, 0.2);
+  }
+  .modal-head h2 {
+    margin: 0;
+    font-size: 14px;
+    color: var(--brass-soft);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .modal-body {
+    padding: 10px 12px 12px;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .wing-group { margin-bottom: 10px; }
+  .wing-title {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--brass);
+    margin: 0 0 6px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .lv-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+  .lv-item {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 7px 8px;
+    border-radius: 10px;
+    background: rgba(12, 18, 34, 0.8);
+    border: 1px solid rgba(168, 178, 204, 0.22);
+    color: var(--ink);
+    cursor: pointer;
+    text-align: left;
+  }
+  .lv-item.current {
+    border-color: var(--brass);
+    background: rgba(231, 185, 90, 0.14);
+  }
+  .lv-item.locked {
+    opacity: 0.44;
+    cursor: default;
+  }
+  .lv-item-top {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .lv-item-tag {
+    font-size: 10px;
+    color: var(--ink-dim);
+  }
+  .lv-stars {
+    font-size: 10px;
+    color: #ffd45c;
+    letter-spacing: 1px;
+  }
+  .continue-bar {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  /* Compact vertical screen tuning (e.g. 320x400) */
+  @media (max-height: 470px) {
+    .hud { padding: 3px 3px 2px; min-height: 34px; }
+    .level-pill { padding: 3px 7px; font-size: 11px; }
+    .chip { padding: 2px 5px; font-size: 10.5px; }
+    .icon-btn { width: 26px; height: 26px; font-size: 12px; }
+    .banner { margin: 0 3px 2px; padding: 3px 8px; font-size: 10.5px; min-height: 21px; }
+    .dock { padding: 3px 3px 4px; gap: 4px; }
+    .act-btn { height: 35px; font-size: 11px; border-radius: 9px; }
+    .card { padding: 10px 10px 9px; }
+    .stars-row { font-size: 20px; margin: 4px 0; }
+    .cta { height: 34px; font-size: 12px; }
+  }
+  @media (max-width: 340px) {
+    .act-btn { font-size: 10.5px; padding: 0 3px; }
+    .hud-mid { gap: 4px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="hud">
+    <button id="btnLevels" class="level-pill" type="button" aria-label="选择关卡">
+      <span id="hudLvNum" class="lv-num">1/14</span>
+      <span id="hudLvTitle">初次夜巡</span>
+      <span style="opacity:.7;font-size:10px">▾</span>
+    </button>
+    <div class="hud-mid">
+      <span id="hudRelics" class="chip" title="已回收展品">展品 0/1</span>
+      <span id="hudKey" class="chip key-chip" style="display:none" title="持有铜钥匙">🔑 0</span>
+      <span id="hudSteps" class="chip" title="当前步数与三星目标">步 0/8</span>
+      <span id="hudScore" class="chip score-chip" title="本轮最高过关分">分 0</span>
+    </div>
+  </header>
+
+  <div id="banner" class="banner">
+    <span id="bannerText">拖出路线借挡板躲光，取走展品回值班门</span>
+    <span id="bannerTag" class="banner-tag">藏品前厅</span>
+  </div>
+
+  <main id="stageWrap" class="stage-wrap">
+    <canvas id="game"></canvas>
+
+    <!-- Caught Overlay (Bottom sheet so player sees the exact cause on board) -->
+    <div id="caughtOverlay" class="overlay bottom-sheet">
+      <div class="card danger">
+        <h3 id="caughtTitle" class="card-title">被探照灯发现了！</h3>
+        <p id="caughtDesc" class="card-sub">小夜闯入了光束范围。先撤回本段，换条遮挡路线或原地潜伏一拍。</p>
+        <div class="card-actions">
+          <button id="btnCaughtUndo" class="cta gold" type="button">撤回本段</button>
+          <button id="btnCaughtRetry" class="cta" type="button">重开本关</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory Overlay -->
+    <div id="winOverlay" class="overlay">
+      <div class="card">
+        <h3 id="winTitle" class="card-title">展品归位！夜班过关</h3>
+        <div id="winStars" class="stars-row"></div>
+        <p id="winDesc" class="card-sub"></p>
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="stat-lbl">本次步数 / 三星目标</div>
+            <div id="winStepsVal" class="stat-val">8 / 8 步</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-lbl">本轮计分（最高关）</div>
+            <div id="winScoreVal" class="stat-val">150</div>
+          </div>
+        </div>
+        <div class="card-actions">
+          <button id="btnWinReplay" class="cta" type="button">重玩冲星</button>
+          <button id="btnWinNext" class="cta gold" type="button">下一关</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Select Modal -->
+    <div id="levelOverlay" class="overlay">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>🦝 博物馆夜班 · 选关</h2>
+          <button id="btnCloseLevels" class="icon-btn" type="button" aria-label="关闭">✕</button>
+        </div>
+        <div class="modal-body">
+          <div class="continue-bar">
+            <button id="btnContinueMax" class="cta gold" type="button">继续最高关</button>
+            <button id="btnRestartCur" class="cta" type="button">重开当前关</button>
+          </div>
+          <div id="levelList"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="dock">
+    <button id="btnWait" class="act-btn primary" type="button">
+      <span>🐾</span><span>潜伏 +1拍</span>
+    </button>
+    <button id="btnDecoy" class="act-btn" type="button" disabled>
+      <span>🌰</span><span>橡果诱饵</span><span id="decoyCount" class="badge">0</span>
+    </button>
+    <button id="btnUndo" class="act-btn" type="button" disabled>
+      <span>↶</span><span>撤回</span>
+    </button>
+    <button id="btnRetry" class="act-btn" type="button">
+      <span>↻</span><span>重开</span>
+    </button>
+  </footer>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  /* =========================================================
+     1. CONSTANTS, DIRECTIONS & 14 VERIFIED HANDCRAFTED LEVELS
+     ========================================================= */
+  const DIRS = {
+    N: { dx: 0, dy: -1, ang: -Math.PI / 2 },
+    E: { dx: 1, dy: 0, ang: 0 },
+    S: { dx: 0, dy: 1, ang: Math.PI / 2 },
+    W: { dx: -1, dy: 0, ang: Math.PI }
+  };
+  const OPP = { N: 'S', S: 'N', E: 'W', W: 'E' };
+  const RELIC_TYPES = {
+    owl:       { name: '金猫头鹰', color: '#f7ca59', accent: '#fff0b3' },
+    vase:      { name: '青花月瓶', color: '#6ec5ff', accent: '#e5f5ff' },
+    crown:     { name: '发条王冠', color: '#ffbe55', accent: '#ffe79e' },
+    astrolabe: { name: '星光浑仪', color: '#f5b864', accent: '#b8f3ff' },
+    scarab:    { name: '琥珀甲虫', color: '#ff9642', accent: '#ffe0a3' },
+    koi:       { name: '翡翠锦鲤', color: '#50dca3', accent: '#ccffea' },
+    compass:   { name: '珊瑚罗盘', color: '#ff7e78', accent: '#ffd3cf' }
+  };
+
+  const WINGS = [
+    { id: 1, name: '藏品前厅', accent: '#e7b95a', floorA: '#2a2436', floorB: '#322b40', levels: [1, 2, 3] },
+    { id: 2, name: '机关长廊', accent: '#5ce1e6', floorA: '#23293a', floorB: '#2a3246', levels: [4, 5, 6] },
+    { id: 3, name: '秘库铜锁', accent: '#f3a458', floorA: '#2d2332', floorB: '#362a3d', levels: [7, 8, 9, 10] },
+    { id: 4, name: '钟表穹顶', accent: '#b794ff', floorA: '#242138', floorB: '#2d2945', levels: [11, 12, 13, 14] }
+  ];
+
+  const LEVELS = [
+    /* ---------- WING 1: 藏品前厅 ---------- */
+    {
+      id: 1, wing: 1, title: '初次夜巡', tag: '挡板遮光',
+      hint: '点邻格或拖浣熊，避灯取金猫头鹰回门。',
+      cols: 6, rows: 7, parSteps: 8, decoys: 0,
+      start: [3, 5], exit: [1, 1],
+      relics: [{ id: 'r1', kind: 'owl', c: 4, r: 1 }],
+      walls: [],
+      baffles: [[3, 3], [2, 4]],
+      glasses: [],
+      switches: [], gates: [], keys: [], keyDoors: [],
+      lights: [
+        { id: 'L1', type: 'rotator', c: 1, r: 3, pattern: ['E', 'E', 'N', 'N'], startIdx: 0, range: 6 }
+      ]
+    },
+    {
+      id: 2, wing: 1, title: '屏风候时', tag: '潜伏时机',
+      hint: '点小夜或「潜伏 +1拍」原地等灯光转开，再穿廊往返',
+      cols: 6, rows: 7, parSteps: 15, decoys: 0,
+      start: [2, 5], exit: [1, 5],
+      relics: [{ id: 'r1', kind: 'vase', c: 4, r: 1 }],
+      walls: [],
+      baffles: [[1, 4], [3, 4], [3, 2]],
+      glasses: [],
+      switches: [], gates: [], keys: [], keyDoors: [],
+      lights: [
+        { id: 'L1', type: 'rotator', c: 4, r: 3, pattern: ['W', 'W', 'S'], startIdx: 2, range: 6 }
+      ]
+    },
+    {
+      id: 3, wing: 1, title: '双宝折返', tag: '双灯双宝',
+      hint: '两盏旋转灯同步扫射，先等1拍或选右路，收齐两件展品',
+      cols: 6, rows: 8, parSteps: 14, decoys: 0,
+      start: [1, 6], exit: [4, 6],
+      relics: [
+        { id: 'r1', kind: 'owl', c: 1, r: 1 },
+        { id: 'r2', kind: 'koi', c: 4, r: 1 }
+      ],
+      walls: [],
+      baffles: [[3, 3], [2, 4]],
+      glasses: [],
+      switches: [], gates: [], keys: [], keyDoors: [],
+      lights: [
+        { id: 'L1', type: 'rotator', c: 2, r: 2, pattern: ['N', 'E', 'S', 'W'], startIdx: 0, range: 6 },
+        { id: 'L2', type: 'rotator', c: 3, r: 5, pattern: ['S', 'W', 'N', 'E'], startIdx: 0, range: 6 }
+      ]
+    },
+
+    /* ---------- WING 2: 机关长廊 ---------- */
+    {
+      id: 4, wing: 2, title: '总闸断电', tag: '开关断灯',
+      hint: '先去左上角踩亮踏板开关关闭右厅固灯，再取琥珀甲虫',
+      cols: 6, rows: 7, parSteps: 23, decoys: 0,
+      start: [1, 5], exit: [4, 5],
+      relics: [{ id: 'r1', kind: 'scarab', c: 4, r: 1 }],
+      walls: [[3, 1], [3, 2]],
+      baffles: [[2, 2]],
+      glasses: [],
+      switches: [{ id: 'S1', c: 2, r: 1, targets: ['L2'] }],
+      gates: [], keys: [], keyDoors: [],
+      lights: [
+        { id: 'L1', type: 'rotator', c: 1, r: 4, pattern: ['E', 'N', 'E', 'S'], startIdx: 0, range: 6 },
+        { id: 'L2', type: 'fixed', c: 4, r: 4, pattern: ['N'], startIdx: 0, range: 6 }
+      ]
+    },
+    {
+      id: 5, wing: 2, title: '移门借影', tag: '滑动挡板',
+      hint: '先顺手拿左下展品，再踩开关同时开上闸、关中板造阴影',
+      cols: 6, rows: 7, parSteps: 21, decoys: 0,
+      start: [1, 5], exit: [4, 5],
+      relics: [
+        { id: 'r1', kind: 'crown', c: 1, r: 1 },
+        { id: 'r2', kind: 'compass', c: 1, r: 4 }
+      ],
+      walls: [[1, 2], [2, 2], [3, 2]],
+      baffles: [],
+      glasses: [],
+      switches: [{ id: 'S1', c: 3, r: 5, targets: ['D1', 'D2'] }],
+      gates: [
+        { id: 'D1', c: 3, r: 1, open: false },
+        { id: 'D2', c: 3, r: 3, open: true }
+      ],
+      keys: [], keyDoors: [],
+      lights: [
+        { id: 'L1', type: 'fixed', c: 1, r: 3, pattern: ['E'], startIdx: 0, range: 6 },
+        { id: 'L2', type: 'rotator', c: 2, r: 4, pattern: ['E', 'S', 'W', 'N'], startIdx: 1, range: 6 }
+      ]
+    },
+    {
+      id: 6, wing: 2, title: '玻璃虚掩', tag: '玻璃透光',
+      hint: '青色玻璃柜只挡人、不挡光！卡准时机踩开关再上顶层',
+      cols: 6, rows: 8, parSteps: 14, decoys: 0,
+      start: [1, 6], exit: [1, 1],
+      relics: [{ id: 'r1', kind: 'astrolabe', c: 4, r: 1 }],
+      walls: [],
+      baffles: [[2, 3], [3, 6]],
+      glasses: [[2, 2], [3, 4]],
+      switches: [{ id: 'S1', c: 4, r: 3, targets: ['L1'] }],
+      gates: [], keys: [], keyDoors: [],
+      lights: [
+        { id: 'L1', type: 'fixed', c: 4, r: 2, pattern: ['W'], startIdx: 0, range: 6 },
+        { id: 'L2', type: 'rotator', c: 1, r: 4, pattern: ['E', 'E', 'S', 'N'], startIdx: 0, range: 6 }
+      ]
+    },
+
+    /* ---------- WING 3: 秘库铜锁 ---------- */
+    {
+      id: 7, wing: 3, title: '青铜钥匙', tag: '钥匙锁门',
+      hint: '先取左上铜钥匙再开中门；开门后光束会穿门，抓准3拍空窗',
+      cols: 6, rows: 8, parSteps: 22, decoys: 0,
+      start: [1, 6], exit: [4, 6],
+      relics: [{ id: 'r1', kind: 'vase', c: 4, r: 1 }],
+      walls: [[3, 1], [3, 2], [3, 4], [3, 6]],
+      baffles: [],
+      glasses: [],
+      switches: [], gates: [],
+      keys: [{ id: 'K1', c: 1, r: 1 }],
+      keyDoors: [{ id: 'KD1', c: 3, r: 3, open: false }],
+      lights: [
+        { id: 'L1', type: 'rotator', c: 1, r: 3, pattern: ['E', 'N', 'S', 'S'], startIdx: 0, range: 6 },
+        { id: 'L2', type: 'rotator', c: 3, r: 5, pattern: ['W', 'W', 'E', 'S'], startIdx: 0, range: 6 }
+      ]
+    },
+    {
+      id: 8, wing: 3, title: '轨道巡灯', tag: '轨道巡逻',
+      hint: '巡逻灯沿黄铜轨道滑行，善用挡板后方的阴影穿插前行',
+      cols: 6, rows: 8, parSteps: 17, decoys: 0,
+      start: [1, 6], exit: [4, 6],
+      relics: [
+        { id: 'r1', kind: 'koi', c: 1, r: 1 },
+        { id: 'r2', kind: 'scarab', c: 3, r: 4 }
+      ],
+      walls: [],
+      baffles: [[2, 2], [4, 2], [2, 4]],
+      glasses: [],
+      switches: [], gates: [], keys: [], keyDoors: [],
+      lights: [
+        {
+          id: 'L1', type: 'rail', startIdx: 0, range: 6,
+          rail: [
+            { c: 1, r: 3, dir: 'N' }, { c: 2, r: 3, dir: 'N' }, { c: 3, r: 3, dir: 'N' },
+            { c: 4, r: 3, dir: 'S' }, { c: 3, r: 3, dir: 'S' }, { c: 2, r: 3, dir: 'S' }
+          ]
+        },
+        {
+          id: 'L2', type: 'rail', startIdx: 0, range: 6,
+          rail: [
+            { c: 4, r: 5, dir: 'N' }, { c: 3, r: 5, dir: 'N' }, { c: 2, r: 5, dir: 'N' },
+            { c: 1, r: 5, dir: 'S' }, { c: 2, r: 5, dir: 'S' }, { c: 3, r: 5, dir: 'S' }
+          ]
+        }
+      ]
+    },
+    {
+      id: 9, wing: 3, title: '双眸回廊', tag: '双头灯锁',
+      hint: '中庭双头灯双向同时照射；取右上钥匙开左下秘室再撤离',
+      cols: 7, rows: 8, parSteps: 31, decoys: 0,
+      start: [4, 6], exit: [5, 6],
+      relics: [
+        { id: 'r1', kind: 'owl', c: 1, r: 1 },
+        { id: 'r2', kind: 'crown', c: 1, r: 6 }
+      ],
+      walls: [[1, 5], [3, 5], [3, 6]],
+      baffles: [[2, 2], [1, 4]],
+      glasses: [],
+      switches: [], gates: [],
+      keys: [{ id: 'K1', c: 5, r: 1 }],
+      keyDoors: [{ id: 'KD1', c: 2, r: 5, open: false }],
+      lights: [
+        { id: 'L1', type: 'dual', c: 3, r: 3, pattern: ['N', 'N', 'E', 'E'], startIdx: 0, range: 6 },
+        { id: 'L2', type: 'rotator', c: 5, r: 5, pattern: ['W', 'N', 'S', 'W'], startIdx: 0, range: 6 }
+      ]
+    },
+    {
+      id: 10, wing: 3, title: '闸门双锁', tag: '综合机关',
+      hint: '先左踩总闸开西门并断右光，收西宝后再取下钥匙开东库',
+      cols: 7, rows: 8, parSteps: 34, decoys: 0,
+      start: [1, 6], exit: [5, 6],
+      relics: [
+        { id: 'r1', kind: 'compass', c: 1, r: 1 },
+        { id: 'r2', kind: 'astrolabe', c: 5, r: 1 }
+      ],
+      walls: [[3, 1], [1, 2], [3, 2]],
+      baffles: [[4, 5]],
+      glasses: [[4, 2], [2, 5]],
+      switches: [{ id: 'S1', c: 1, r: 3, targets: ['D1', 'L2'] }],
+      gates: [{ id: 'D1', c: 2, r: 2, open: false }],
+      keys: [{ id: 'K1', c: 3, r: 6 }],
+      keyDoors: [{ id: 'KD1', c: 5, r: 2, open: false }],
+      lights: [
+        {
+          id: 'L1', type: 'rail', startIdx: 2, range: 6,
+          rail: [
+            { c: 1, r: 4, dir: 'S' }, { c: 2, r: 4, dir: 'S' }, { c: 3, r: 4, dir: 'S' }, { c: 4, r: 4, dir: 'S' },
+            { c: 5, r: 4, dir: 'N' }, { c: 4, r: 4, dir: 'N' }, { c: 3, r: 4, dir: 'N' }, { c: 2, r: 4, dir: 'N' }
+          ]
+        },
+        { id: 'L2', type: 'fixed', c: 4, r: 1, pattern: ['S'], startIdx: 0, range: 6 }
+      ]
+    },
+
+    /* ---------- WING 4: 钟表穹顶 ---------- */
+    {
+      id: 11, wing: 4, title: '发条橡果', tag: '诱饵调光',
+      hint: '点「橡果诱饵」扔到灯的上下侧引开光束，趁3拍安全期进出',
+      cols: 6, rows: 7, parSteps: 14, decoys: 2,
+      start: [3, 5], exit: [1, 5],
+      relics: [{ id: 'r1', kind: 'astrolabe', c: 4, r: 1 }],
+      walls: [[2, 3], [4, 3]],
+      baffles: [],
+      glasses: [],
+      switches: [], gates: [], keys: [], keyDoors: [],
+      lights: [
+        { id: 'L1', type: 'fixed', c: 1, r: 2, pattern: ['E'], startIdx: 0, range: 6 }
+      ]
+    },
+    {
+      id: 12, wing: 4, title: '声东击西', tag: '诱饵+钥匙',
+      hint: '左灯朝上后进左巷，用橡果引开顶灯取钥匙。踩蓝钮关灯。',
+      cols: 7, rows: 8, parSteps: 24, decoys: 1,
+      start: [1, 6], exit: [5, 6],
+      relics: [{ id: 'r1', kind: 'scarab', c: 5, r: 1 }],
+      walls: [[2, 2], [4, 2]],
+      baffles: [],
+      glasses: [[3, 4]],
+      switches: [{ id: 'S1', c: 4, r: 4, targets: ['L3'] }],
+      gates: [],
+      keys: [{ id: 'K1', c: 1, r: 1 }],
+      keyDoors: [{ id: 'KD1', c: 5, r: 2, open: false }],
+      lights: [
+        { id: 'L1', type: 'fixed', c: 3, r: 1, pattern: ['W'], startIdx: 0, range: 6 },
+        { id: 'L2', type: 'rotator', c: 1, r: 4, pattern: ['E', 'S', 'S', 'W', 'W', 'N', 'E'], startIdx: 0, range: 6 },
+        { id: 'L3', type: 'fixed', c: 3, r: 6, pattern: ['E'], startIdx: 0, range: 6 }
+      ]
+    },
+    {
+      id: 13, wing: 4, title: '影踪双诱', tag: '双饵双宝',
+      hint: '两颗橡果各掷中廊引开顶层守灯，穿行双头灯与轨道巡灯',
+      cols: 7, rows: 8, parSteps: 21, decoys: 2,
+      start: [1, 6], exit: [5, 6],
+      relics: [
+        { id: 'r1', kind: 'koi', c: 1, r: 1 },
+        { id: 'r2', kind: 'vase', c: 5, r: 1 }
+      ],
+      walls: [],
+      baffles: [[2, 4], [4, 4]],
+      glasses: [[2, 3], [4, 3]],
+      switches: [], gates: [], keys: [], keyDoors: [],
+      lights: [
+        { id: 'L1', type: 'dual', c: 3, r: 3, pattern: ['N', 'N', 'E', 'E'], startIdx: 0, range: 6 },
+        {
+          id: 'L2', type: 'rail', startIdx: 4, range: 6,
+          rail: [
+            { c: 5, r: 5, dir: 'S' }, { c: 4, r: 5, dir: 'S' }, { c: 3, r: 5, dir: 'S' }, { c: 2, r: 5, dir: 'S' },
+            { c: 1, r: 5, dir: 'N' }, { c: 2, r: 5, dir: 'N' }, { c: 3, r: 5, dir: 'N' }, { c: 4, r: 5, dir: 'N' }
+          ]
+        },
+        { id: 'L3', type: 'fixed', c: 2, r: 1, pattern: ['W'], startIdx: 0, range: 4 },
+        { id: 'L4', type: 'fixed', c: 4, r: 1, pattern: ['E'], startIdx: 0, range: 4 }
+      ]
+    },
+    {
+      id: 14, wing: 4, title: '午夜钟楼', tag: '终局大师',
+      hint: '先踩中下开关开左闸，再借中庭拿钥匙开右门，双橡果智取双宝',
+      cols: 7, rows: 8, parSteps: 36, decoys: 2,
+      start: [1, 6], exit: [5, 6],
+      relics: [
+        { id: 'r1', kind: 'crown', c: 1, r: 1 },
+        { id: 'r2', kind: 'astrolabe', c: 5, r: 1 }
+      ],
+      walls: [],
+      baffles: [[2, 4]],
+      glasses: [[4, 3]],
+      switches: [{ id: 'S1', c: 3, r: 4, targets: ['D1'] }],
+      gates: [{ id: 'D1', c: 1, r: 2, open: false }],
+      keys: [{ id: 'K1', c: 4, r: 2 }],
+      keyDoors: [{ id: 'KD1', c: 5, r: 2, open: false }],
+      lights: [
+        { id: 'L1', type: 'dual', c: 3, r: 3, pattern: ['N', 'N', 'E', 'E'], startIdx: 0, range: 6 },
+        {
+          id: 'L2', type: 'rail', startIdx: 0, range: 6,
+          rail: [
+            { c: 5, r: 5, dir: 'S' }, { c: 4, r: 5, dir: 'S' }, { c: 3, r: 5, dir: 'S' }, { c: 2, r: 5, dir: 'S' },
+            { c: 1, r: 5, dir: 'N' }, { c: 2, r: 5, dir: 'N' }, { c: 3, r: 5, dir: 'N' }, { c: 4, r: 5, dir: 'N' }
+          ]
+        },
+        { id: 'L3', type: 'fixed', c: 2, r: 1, pattern: ['W'], startIdx: 0, range: 3 },
+        { id: 'L4', type: 'fixed', c: 4, r: 1, pattern: ['E'], startIdx: 0, range: 3 }
+      ]
+    }
+  ];
+
+  const $ = id => document.getElementById(id);
+  const cvs = $('game'), ctx = cvs.getContext('2d'), wrap = $('stageWrap');
+  let maxUnlocked = Math.min(LEVELS.length, window.Dreamyard?.initialLevel ?? 1), bestRunLv = 0, bestRunScore = 0;
+  const lvStars = {};
+  let S = null, undoStack = [], geom = { w: 320, h: 320, cell: 40, ox: 0, oy: 0 };
+  let dragPath = [], dragging = false, dragDownCell = null;
+  let stepQueue = [], stepTimer = 0, particles = [], floats = [], animT = 0, lastTs = 0;
+  let caughtLightId = null;
+
+  const keyStr = (c, r) => c + ',' + r;
+  const hasPos = (arr, c, r) => arr.some(a => a[0] === c && a[1] === r);
+  const clone = o => JSON.parse(JSON.stringify(o));
+
+  function makeLightState(l) {
+    const idx = l.startIdx || 0;
+    if (l.type === 'rail') {
+      const n = l.rail[idx];
+      return { id: l.id, type: l.type, c: n.c, r: n.r, vc: n.c, vr: n.r, dir: n.dir, idx, range: l.range, rail: l.rail, off: false, decoyDir: null, decoyLeft: 0 };
+    }
+    return { id: l.id, type: l.type, c: l.c, r: l.r, vc: l.c, vr: l.r, dir: l.pattern[idx], idx, range: l.range, pattern: l.pattern, off: false, decoyDir: null, decoyLeft: 0 };
+  }
+
+  function nextLightDir(l) {
+    if (l.off) return null;
+    if (l.decoyLeft > 0) return l.decoyDir;
+    if (l.type === 'rail') return l.rail[(l.idx + 1) % l.rail.length].dir;
+    return l.pattern[(l.idx + 1) % l.pattern.length];
+  }
+
+  function loadLevel(lvId) {
+    const lv = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, lvId - 1))];
+    S = {
+      lvId: lv.id, lv, status: 'playing', started: false,
+      p: { c: lv.start[0], r: lv.start[1], vc: lv.start[0], vr: lv.start[1], face: 1, hop: 0 },
+      relics: lv.relics.map(x => Object.assign({ got: false }, x)),
+      gates: lv.gates.map(x => Object.assign({}, x)),
+      keys: lv.keys.map(x => Object.assign({ got: false }, x)),
+      keyDoors: lv.keyDoors.map(x => Object.assign({}, x)),
+      lights: lv.lights.map(makeLightState),
+      keysHeld: 0, decoysLeft: lv.decoys || 0, decoyMode: false,
+      acorn: null, steps: 0, beams: new Map(), caughtReason: ''
+    };
+    undoStack = []; stepQueue = []; dragPath = []; dragging = false;
+    particles = []; floats = []; caughtLightId = null;
+    recalcBeams();
+    hideOverlays();
+    setBanner(lv.hint, WINGS[lv.wing - 1].name, '');
+    syncHUD();
+    resize();
+  }
+
+  function isOuter(lv, c, r) { return c <= 0 || c >= lv.cols - 1 || r <= 0 || r >= lv.rows - 1; }
+  function blocksLight(c, r, selfId) {
+    const lv = S.lv;
+    if (isOuter(lv, c, r) || hasPos(lv.walls, c, r) || hasPos(lv.baffles, c, r)) return true;
+    if (S.gates.some(g => !g.open && g.c === c && g.r === r)) return true;
+    if (S.keyDoors.some(d => !d.open && d.c === c && d.r === r)) return true;
+    if (S.lights.some(l => l.id !== selfId && l.type !== 'rail' && l.c === c && l.r === r)) return true;
+    return false;
+  }
+  function canWalk(c, r, availKeys) {
+    const lv = S.lv;
+    if (isOuter(lv, c, r) || hasPos(lv.walls, c, r) || hasPos(lv.baffles, c, r) || hasPos(lv.glasses, c, r)) return false;
+    if (S.gates.some(g => !g.open && g.c === c && g.r === r)) return false;
+    if (S.lights.some(l => l.type !== 'rail' && l.c === c && l.r === r)) return false;
+    const kd = S.keyDoors.find(d => !d.open && d.c === c && d.r === r);
+    if (kd && availKeys <= 0) return false;
+    return true;
+  }
+
+  function recalcBeams() {
+    S.beams = new Map();
+    for (const l of S.lights) {
+      if (l.off) continue;
+      const dirs = l.type === 'dual' ? [l.dir, OPP[l.dir]] : [l.dir];
+      for (const dn of dirs) {
+        const d = DIRS[dn];
+        for (let k = 1; k <= l.range; k++) {
+          const nc = l.c + d.dx * k, nr = l.r + d.dy * k;
+          if (blocksLight(nc, nr, l.id)) break;
+          const ks = keyStr(nc, nr);
+          if (!S.beams.has(ks)) S.beams.set(ks, []);
+          S.beams.get(ks).push(l.id);
+        }
+      }
+    }
+  }
+
+  function snap() {
+    return {
+      p: { c: S.p.c, r: S.p.r, face: S.p.face },
+      relics: clone(S.relics), gates: clone(S.gates), keys: clone(S.keys),
+      keyDoors: clone(S.keyDoors), lights: clone(S.lights),
+      keysHeld: S.keysHeld, decoysLeft: S.decoysLeft,
+      acorn: clone(S.acorn), steps: S.steps
+    };
+  }
+  function restoreSnap(st) {
+    S.p.c = S.p.vc = st.p.c; S.p.r = S.p.vr = st.p.r; S.p.face = st.p.face; S.p.hop = 0;
+    S.relics = st.relics; S.gates = st.gates; S.keys = st.keys; S.keyDoors = st.keyDoors;
+    S.lights = st.lights.map(l => Object.assign(l, { vc: l.c, vr: l.r }));
+    S.keysHeld = st.keysHeld; S.decoysLeft = st.decoysLeft; S.acorn = st.acorn;
+    S.steps = st.steps; S.caughtReason=''; S.status = 'playing'; S.decoyMode = false; caughtLightId = null;
+    stepQueue = []; dragPath = [];
+    recalcBeams(); hideOverlays();
+    setBanner(S.lv.hint, WINGS[S.lv.wing - 1].name, '');
+    syncHUD();
+  }
+
+  function markStart() {
+    if (!S.started) { S.started = true; window.Dreamyard?.start(); }
+  }
+  function addFloat(c, r, txt, col) { floats.push({ c, r, txt, col: col || '#f6d98c', t: 0 }); }
+  function addBurst(c, r, col, n) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.PI * 2 * i / n + Math.random() * 0.5, sp = 0.6 + Math.random() * 1.4;
+      particles.push({ c, r, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, col, t: 0, life: 0.45 + Math.random() * 0.25 });
+    }
+  }
+
+  function advanceLights(oldC, oldR) {
+    const prevRail = new Map();
+    for (const l of S.lights) {
+      if (l.type === 'rail') prevRail.set(l.id, [l.c, l.r]);
+      if (l.off) continue;
+      if (l.decoyLeft > 0) {
+        l.decoyLeft--;
+        l.dir = l.decoyDir;
+        if (l.decoyLeft === 0) l.decoyDir = null;
+      } else if (l.type === 'rail') {
+        l.idx = (l.idx + 1) % l.rail.length;
+        l.c = l.rail[l.idx].c; l.r = l.rail[l.idx].r; l.dir = l.rail[l.idx].dir;
+      } else {
+        l.idx = (l.idx + 1) % l.pattern.length;
+        l.dir = l.pattern[l.idx];
+      }
+    }
+    if (S.acorn) {
+      S.acorn.left--;
+      if (S.acorn.left <= 0) S.acorn = null;
+    }
+    recalcBeams();
+    // Check detection
+    for (const l of S.lights) {
+      if (l.off) continue;
+      if (l.type === 'rail') {
+        const pr = prevRail.get(l.id);
+        if ((l.c === S.p.c && l.r === S.p.r) || (pr && pr[0] === S.p.c && pr[1] === S.p.r && l.c === oldC && l.r === oldR)) {
+          triggerCaught(l, '撞上了滑行中的轨道巡逻灯！');
+          return true;
+        }
+      }
+    }
+    const hit = S.beams.get(keyStr(S.p.c, S.p.r));
+    if (hit && hit.length) {
+      const l = S.lights.find(x => x.id === hit[0]);
+      const msg = l.type === 'dual' ? '闯入了双头旋转灯的光束！' : l.type === 'rail' ? '被轨道巡逻灯扫到了！' : l.type === 'fixed' ? '走进了固定警戒灯的光域！先断电或用橡果引开它。' : '被旋转探照灯发现了！试试撤回后先潜伏一拍或借挡板绕行。';
+      triggerCaught(l, msg);
+      return true;
+    }
+    return false;
+  }
+
+  function execTurn(action) {
+    if (S.status !== 'playing') return false;
+    if (action.type === 'move' && (Math.abs(action.c - S.p.c) + Math.abs(action.r - S.p.r) !== 1 || !canWalk(action.c, action.r, S.keysHeld))) {
+      stepQueue.length = 0;
+      setBanner('这一步被挡住了，请从原位重新规划路线', '受阻', 'warn');
+      syncHUD(); return false;
+    }
+    markStart();
+    const oldC = S.p.c, oldR = S.p.r;
+    if (action.type === 'move') {
+      if (action.c !== oldC) S.p.face = action.c > oldC ? 1 : -1;
+      S.p.c = action.c; S.p.r = action.r; S.p.hop = 1; S.steps++;
+      addBurst(oldC, oldR, 'rgba(244,239,227,0.55)', 4);
+      const kd = S.keyDoors.find(d => !d.open && d.c === S.p.c && d.r === S.p.r);
+      if (kd) { kd.open = true; S.keysHeld--; addFloat(S.p.c, S.p.r, '🔓 开锁', '#f6d98c'); addBurst(S.p.c, S.p.r, '#f6d98c', 10); }
+      const k = S.keys.find(x => !x.got && x.c === S.p.c && x.r === S.p.r);
+      if (k) { k.got = true; S.keysHeld++; addFloat(S.p.c, S.p.r, '🔑 铜钥匙', '#ffd86b'); addBurst(S.p.c, S.p.r, '#ffd86b', 10); }
+      const rel = S.relics.find(x => !x.got && x.c === S.p.c && x.r === S.p.r);
+      if (rel) {
+        rel.got = true;
+        addFloat(S.p.c, S.p.r, '✨ ' + RELIC_TYPES[rel.kind].name, '#44d49c');
+        addBurst(S.p.c, S.p.r, RELIC_TYPES[rel.kind].color, 14);
+        if (S.relics.every(x => x.got)) setBanner('展品已齐！快沿暗影返回发光的值班门', '撤离中', 'good');
+      }
+      const sw = S.lv.switches.find(x => x.c === S.p.c && x.r === S.p.r);
+      if (sw) {
+        for (const tid of sw.targets) {
+          const lt = S.lights.find(x => x.id === tid);
+          if (lt) { lt.off = !lt.off; addBurst(lt.c, lt.r, '#5ce1e6', 8); }
+          const gt = S.gates.find(x => x.id === tid);
+          if (gt) { gt.open = !gt.open; addBurst(gt.c, gt.r, '#5ce1e6', 8); }
+        }
+        addFloat(S.p.c, S.p.r, '⚡ 机关切换', '#5ce1e6');
+      }
+    } else if (action.type === 'wait') {
+      S.steps++; S.p.hop = 0.45;
+      addFloat(S.p.c, S.p.r, '🐾 潜伏', '#a8b2cc');
+    } else if (action.type === 'decoy') {
+      S.decoysLeft--; S.decoyMode = false; S.steps++;
+      S.acorn = { c: action.c, r: action.r, left: 4 };
+      let pulled = 0;
+      for (const l of S.lights) {
+        if (l.off) continue;
+        const dx = action.c - l.c, dy = action.r - l.r, dist = Math.abs(dx) + Math.abs(dy);
+        if (dist > 0 && dist <= 2) {
+          let nd;
+          if (Math.abs(dx) > Math.abs(dy)) nd = dx > 0 ? 'E' : 'W';
+          else if (Math.abs(dy) > Math.abs(dx)) nd = dy > 0 ? 'S' : 'N';
+          else {
+            const h = dx > 0 ? 'E' : 'W', v = dy > 0 ? 'S' : 'N';
+            nd = (l.dir === h || (l.type === 'dual' && OPP[l.dir] === h)) ? v : h;
+          }
+          l.decoyDir = nd; l.decoyLeft = 4; pulled++;
+        }
+      }
+      addBurst(action.c, action.r, '#5ce1e6', 12);
+      addFloat(action.c, action.r, pulled ? '🌰 引开' + pulled + '灯(3拍)' : '🌰 落空', '#5ce1e6');
+      setBanner(pulled ? '橡果声吸引灯光3拍！抓紧时机穿过光域' : '橡果离灯超过2格，未引开灯光', '橡果诱饵', pulled ? 'decoy' : 'warn');
+    }
+
+    if (advanceLights(oldC, oldR)) { syncHUD(); return false; }
+
+    if (S.relics.every(x => x.got) && S.p.c === S.lv.exit[0] && S.p.r === S.lv.exit[1]) {
+      triggerWin();
+    }
+    syncHUD();
+    return true;
+  }
+
+  function triggerCaught(light, reason) {
+    S.status = 'caught'; S.caughtReason = reason; caughtLightId = light ? light.id : null;
+    stepQueue = []; dragPath = [];
+    addBurst(S.p.c, S.p.r, '#ff6269', 14);
+    setBanner(reason, '暴露', 'warn');
+    $('caughtTitle').textContent = '被探照灯发现了！';
+    $('caughtDesc').textContent = reason;
+    $('btnCaughtUndo').disabled = undoStack.length === 0;
+    $('caughtOverlay').classList.add('show');
+  }
+
+  function triggerWin() {
+    S.status = 'won'; stepQueue = []; dragPath = [];
+    const lv = S.lv;
+    const stars = S.steps <= lv.parSteps ? 3 : S.steps <= lv.parSteps + 4 ? 2 : 1;
+    lvStars[lv.id] = Math.max(lvStars[lv.id] || 0, stars);
+    if (lv.id >= maxUnlocked && lv.id < LEVELS.length) {
+      maxUnlocked = lv.id + 1;
+      window.Dreamyard?.save(maxUnlocked);
+    }
+    const sc = lv.id * 100 + (stars === 3 ? 50 : stars === 2 ? 25 : 0);
+    if (lv.id > bestRunLv || (lv.id === bestRunLv && sc > bestRunScore)) {
+      bestRunLv = lv.id; bestRunScore = sc;
+    }
+    window.Dreamyard?.score(bestRunScore);
+    addBurst(S.p.c, S.p.r, '#ffd45c', 22);
+    const isLast = lv.id === LEVELS.length;
+    $('winTitle').textContent = isLast ? '全馆展品归位！夜班完美收官' : '展品归位！夜班过关';
+    $('winStars').innerHTML = [1, 2, 3].map(i => `<span class="${i <= stars ? 'star-on' : 'star-off'}">★</span>`).join('');
+    $('winDesc').textContent = stars === 3 ? '步数达标，获得三星！' : `再精简 ${S.steps - lv.parSteps} 步即可拿下三星评价。`;
+    $('winStepsVal').textContent = `${S.steps} / ${lv.parSteps} 步`;
+    $('winScoreVal').textContent = String(bestRunScore);
+    $('btnWinNext').textContent = isLast ? '查看全部关卡' : '下一关';
+    setBanner('夜巡顺利完成！', '过关', 'good');
+    $('winOverlay').classList.add('show');
+  }
+
+  function hideOverlays() {
+    $('caughtOverlay').classList.remove('show');
+    $('winOverlay').classList.remove('show');
+    $('levelOverlay').classList.remove('show');
+  }
+
+  function setBanner(txt, tag, cls) {
+    $('bannerText').textContent = txt;
+    $('bannerTag').textContent = tag;
+    $('banner').className = 'banner' + (cls ? ' ' + cls : '');
+  }
+
+  function syncHUD() {
+    const lv = S.lv, got = S.relics.filter(x => x.got).length;
+    $('hudLvNum').textContent = `${lv.id}/${LEVELS.length}`;
+    $('hudLvTitle').textContent = lv.title;
+    const hr = $('hudRelics');
+    hr.textContent = `展品 ${got}/${S.relics.length}`;
+    hr.className = 'chip' + (got === S.relics.length ? ' relic-done' : '');
+    const hk = $('hudKey');
+    hk.style.display = (lv.keys.length || S.keysHeld) ? '' : 'none';
+    hk.textContent = '🔑 ' + S.keysHeld;
+    $('hudSteps').textContent = `步 ${S.steps}/${lv.parSteps}`;
+    $('hudScore').textContent = `分 ${bestRunScore}`;
+    $('decoyCount').textContent = S.decoysLeft;
+    const busy = S.status !== 'playing' || stepQueue.length > 0;
+    $('btnWait').disabled = busy;
+    $('btnDecoy').disabled = busy || S.decoysLeft <= 0;
+    $('btnDecoy').className = 'act-btn' + (S.decoyMode ? ' decoy-on' : '');
+    $('btnUndo').disabled = undoStack.length === 0 || stepQueue.length > 0;
+  }
+
+  function openLevelModal() {
+    const box = $('levelList'); box.innerHTML = '';
+    for (const w of WINGS) {
+      const g = document.createElement('div'); g.className = 'wing-group';
+      g.innerHTML = `<div class="wing-title"><span>${w.name}</span><span>第 ${w.levels[0]}-${w.levels[w.levels.length - 1]} 关</span></div><div class="lv-grid"></div>`;
+      const grid = g.lastChild;
+      for (const id of w.levels) {
+        const lv = LEVELS[id - 1], unlocked = id <= maxUnlocked, st = lvStars[id] || 0;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'lv-item' + (id === S.lvId ? ' current' : '') + (unlocked ? '' : ' locked');
+        b.innerHTML = `<div class="lv-item-top"><span>${id}. ${lv.title}</span><span class="lv-stars">${unlocked ? '★'.repeat(st) + '☆'.repeat(3 - st) : '🔒'}</span></div><div class="lv-item-tag">${lv.tag} · ${lv.parSteps}步三星</div>`;
+        if (unlocked) b.onclick = () => loadLevel(id);
+        grid.appendChild(b);
+      }
+      box.appendChild(g);
+    }
+    $('btnContinueMax').textContent = `继续最高关 (第${maxUnlocked}关)`;
+    $('levelOverlay').classList.add('show');
+  }
+
+  /* =========================================================
+     2. POINTER / TOUCH & KEYBOARD CONTROLS
+     ========================================================= */
+  function clientToCell(x, y) {
+    const r = cvs.getBoundingClientRect();
+    const c = Math.floor((x - r.left - geom.ox) / geom.cell);
+    const row = Math.floor((y - r.top - geom.oy) / geom.cell);
+    if (c < 0 || c >= S.lv.cols || row < 0 || row >= S.lv.rows) return null;
+    return [c, row];
+  }
+
+  function simKeysAlong(path) {
+    let k = S.keysHeld;
+    const seenK = new Set(), seenD = new Set();
+    for (const [c, r] of path) {
+      const key = S.keys.find(x => !x.got && x.c === c && x.r === r && !seenK.has(x.id));
+      if (key) { seenK.add(key.id); k++; }
+      const kd = S.keyDoors.find(x => !x.open && x.c === c && x.r === r && !seenD.has(x.id));
+      if (kd) { seenD.add(kd.id); k--; }
+    }
+    return k;
+  }
+
+  function startPathExec(path) {
+    if (!path.length || S.status !== 'playing') return;
+    undoStack.push(snap());
+    if (undoStack.length > 40) undoStack.shift();
+    stepQueue = path.map(([c, r]) => ({ type: 'move', c, r }));
+    stepTimer = 0;
+    syncHUD();
+  }
+
+  cvs.addEventListener('pointerdown', e => {
+    if (!e.isPrimary || e.button !== 0 || S.status !== 'playing' || stepQueue.length) return;
+    const cell = clientToCell(e.clientX, e.clientY);
+    if (!cell) return;
+    const [c, r] = cell;
+    if (S.decoyMode) {
+      if (canWalk(c, r, 0) && !(c === S.p.c && r === S.p.r)) {
+        undoStack.push(snap());
+        execTurn({ type: 'decoy', c, r });
+      } else {
+        setBanner('请点击空旷地面投掷橡果（不可掷在墙壁或门上）', '橡果诱饵', 'warn');
+      }
+      return;
+    }
+    const dist = Math.abs(c - S.p.c) + Math.abs(r - S.p.r);
+    if (dist === 0) {
+      dragging = true; dragDownCell = [c, r]; dragPath = [];
+      cvs.classList.add('dragging');
+      cvs.setPointerCapture(e.pointerId);
+    } else if (dist === 1 && canWalk(c, r, S.keysHeld)) {
+      dragging = true; dragDownCell = [c, r]; dragPath = [[c, r]];
+      cvs.classList.add('dragging');
+      cvs.setPointerCapture(e.pointerId);
+    }
+  });
+
+  cvs.addEventListener('pointermove', e => {
+    if (!dragging || !e.isPrimary) return;
+    const cell = clientToCell(e.clientX, e.clientY);
+    if (!cell) return;
+    const [c, r] = cell;
+    const last = dragPath.length ? dragPath[dragPath.length - 1] : [S.p.c, S.p.r];
+    if (c === last[0] && r === last[1]) return;
+    // Backtrack if moving onto previous cell
+    if (dragPath.length >= 2 && dragPath[dragPath.length - 2][0] === c && dragPath[dragPath.length - 2][1] === r) {
+      dragPath.pop(); return;
+    }
+    if (dragPath.length === 1 && c === S.p.c && r === S.p.r) {
+      dragPath.pop(); return;
+    }
+    if (Math.abs(c - last[0]) + Math.abs(r - last[1]) === 1 && dragPath.length < 18) {
+      if (canWalk(c, r, simKeysAlong(dragPath))) dragPath.push([c, r]);
+    }
+  });
+
+  function finishDrag() {
+    if (!dragging) return;
+    dragging = false; cvs.classList.remove('dragging');
+    if (dragPath.length) {
+      const run = dragPath.slice(); dragPath = [];
+      startPathExec(run);
+    } else if (dragDownCell && dragDownCell[0] === S.p.c && dragDownCell[1] === S.p.r) {
+      undoStack.push(snap());
+      execTurn({ type: 'wait' });
+    }
+    dragDownCell = null;
+  }
+  cvs.addEventListener('pointerup', e => { if(e.isPrimary) finishDrag(); });
+  cvs.addEventListener('pointercancel', () => { dragging = false; dragPath = []; cvs.classList.remove('dragging'); });
+
+  $('btnWait').onclick = () => {
+    if (S.status !== 'playing' || stepQueue.length) return;
+    S.decoyMode = false; undoStack.push(snap()); execTurn({ type: 'wait' });
+  };
+  $('btnDecoy').onclick = () => {
+    if (S.status !== 'playing' || stepQueue.length || S.decoysLeft <= 0) return;
+    S.decoyMode = !S.decoyMode;
+    setBanner(S.decoyMode ? '点选灯光周围2格内地面投掷橡果，吸引光束3拍' : S.lv.hint, S.decoyMode ? '瞄准投掷' : WINGS[S.lv.wing - 1].name, S.decoyMode ? 'decoy' : '');
+    syncHUD();
+  };
+  const doUndo = () => { if (undoStack.length && !stepQueue.length) restoreSnap(undoStack.pop()); };
+  $('btnUndo').onclick = doUndo;
+  $('btnCaughtUndo').onclick = doUndo;
+  $('btnRetry').onclick = () => loadLevel(S.lvId);
+  $('btnCaughtRetry').onclick = () => loadLevel(S.lvId);
+  $('btnWinReplay').onclick = () => loadLevel(S.lvId);
+  $('btnWinNext').onclick = () => S.lvId < LEVELS.length ? loadLevel(S.lvId + 1) : openLevelModal();
+  $('btnLevels').onclick = openLevelModal;
+  $('btnCloseLevels').onclick = () => $('levelOverlay').classList.remove('show');
+  $('btnContinueMax').onclick = () => loadLevel(maxUnlocked);
+  $('btnRestartCur').onclick = () => loadLevel(S.lvId);
+
+  window.addEventListener('keydown', e => {
+    if ($('levelOverlay').classList.contains('show')) { if (e.key === 'Escape') $('levelOverlay').classList.remove('show'); return; }
+    if (e.key === 'z' || e.key === 'Z') { doUndo(); return; }
+    if (e.key === 'r' || e.key === 'R') { loadLevel(S.lvId); return; }
+    if (S.status !== 'playing' || stepQueue.length) return;
+    const km = { ArrowUp:[0,-1], w:[0,-1], W:[0,-1], ArrowDown:[0,1], s:[0,1], S:[0,1], ArrowLeft:[-1,0], a:[-1,0], A:[-1,0], ArrowRight:[1,0], d:[1,0], D:[1,0] };
+    if (e.key === ' ') { e.preventDefault(); $('btnWait').click(); }
+    else if (km[e.key]) {
+      e.preventDefault();
+      const nc = S.p.c + km[e.key][0], nr = S.p.r + km[e.key][1];
+      if (canWalk(nc, nr, S.keysHeld)) startPathExec([[nc, nr]]);
+    }
+  });
+
+  /* =========================================================
+     3. MUSEUM CANVAS RENDERER
+     ========================================================= */
+  function resize() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = wrap.clientWidth || 320, h = wrap.clientHeight || 320;
+    cvs.width = Math.round(w * dpr); cvs.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const lv = S.lv;
+    const cell = Math.max(24, Math.floor(Math.min((w - 10) / lv.cols, (h - 10) / lv.rows)));
+    geom = { w, h, cell, ox: Math.floor((w - cell * lv.cols) / 2), oy: Math.floor((h - cell * lv.rows) / 2) };
+  }
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(wrap);
+  window.addEventListener('resize', resize);
+
+  function rrect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  }
+
+  function drawRelic(cx, cy, s, kind) {
+    const rt = RELIC_TYPES[kind] || RELIC_TYPES.owl;
+    const bob = Math.sin(animT * 3.4 + cx) * s * 0.06;
+    ctx.save(); ctx.translate(cx, cy + bob);
+    // Glow
+    const g = ctx.createRadialGradient(0, 0, s * 0.05, 0, 0, s * 0.45);
+    g.addColorStop(0, rt.color + '88'); g.addColorStop(1, rt.color + '00');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(0, 0, s * 0.45, 0, Math.PI * 2); ctx.fill();
+    // Velvet pedestal
+    ctx.fillStyle = '#5a1e33'; rrect(-s * 0.24, s * 0.16, s * 0.48, s * 0.14, 3); ctx.fill();
+    ctx.strokeStyle = '#e7b95a'; ctx.lineWidth = 1; ctx.stroke();
+    // Artifact icon
+    ctx.fillStyle = rt.color; ctx.strokeStyle = rt.accent; ctx.lineWidth = 1.4;
+    if (kind === 'owl') {
+      ctx.beginPath(); ctx.ellipse(0, -s * 0.02, s * 0.17, s * 0.21, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#1b1426'; ctx.beginPath(); ctx.arc(-s * 0.06, -s * 0.07, s * 0.035, 0, 7); ctx.arc(s * 0.06, -s * 0.07, s * 0.035, 0, 7); ctx.fill();
+    } else if (kind === 'vase') {
+      ctx.beginPath(); ctx.moveTo(-s * 0.07, -s * 0.22); ctx.lineTo(s * 0.07, -s * 0.22); ctx.quadraticCurveTo(s * 0.2, 0, s * 0.1, s * 0.16); ctx.lineTo(-s * 0.1, s * 0.16); ctx.quadraticCurveTo(-s * 0.2, 0, -s * 0.07, -s * 0.22); ctx.fill(); ctx.stroke();
+    } else if (kind === 'crown') {
+      ctx.beginPath(); ctx.moveTo(-s * 0.2, s * 0.12); ctx.lineTo(-s * 0.22, -s * 0.14); ctx.lineTo(-s * 0.07, 0); ctx.lineTo(0, -s * 0.2); ctx.lineTo(s * 0.07, 0); ctx.lineTo(s * 0.22, -s * 0.14); ctx.lineTo(s * 0.2, s * 0.12); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(0, -s * 0.02, s * 0.18, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(0, -s * 0.02, s * 0.18, s * 0.07, 0.5, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.arc(0, -s * 0.02, s * 0.07, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawRaccoon(cx, cy, s) {
+    const hop = Math.sin(S.p.hop * Math.PI) * s * 0.16;
+    const wag = Math.sin(animT * 5) * 0.18;
+    ctx.save(); ctx.translate(cx, cy - hop);
+    // Ground shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.42)';
+    ctx.beginPath(); ctx.ellipse(0, s * 0.27 + hop * 0.5, s * 0.24, s * 0.1, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.scale(S.p.face, 1);
+    // Striped tail
+    ctx.save(); ctx.translate(-s * 0.18, s * 0.12); ctx.rotate(-0.4 + wag);
+    ctx.fillStyle = '#8b95ad'; ctx.beginPath(); ctx.ellipse(-s * 0.12, 0, s * 0.17, s * 0.08, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#252c40'; ctx.fillRect(-s * 0.18, -s * 0.07, s * 0.05, s * 0.14); ctx.fillRect(-s * 0.08, -s * 0.07, s * 0.05, s * 0.14);
+    ctx.restore();
+    // Cape / vest
+    ctx.fillStyle = '#28436e'; ctx.beginPath(); ctx.ellipse(0, s * 0.13, s * 0.2, s * 0.17, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#e7b95a'; ctx.lineWidth = 1.4; ctx.stroke();
+    // Ears
+    ctx.fillStyle = '#6f788f';
+    ctx.beginPath(); ctx.arc(-s * 0.14, -s * 0.18, s * 0.08, 0, 7); ctx.arc(s * 0.14, -s * 0.18, s * 0.08, 0, 7); ctx.fill();
+    // Head
+    ctx.fillStyle = '#c8d0e2'; ctx.beginPath(); ctx.ellipse(0, -s * 0.06, s * 0.22, s * 0.18, 0, 0, Math.PI * 2); ctx.fill();
+    // Mask
+    ctx.fillStyle = '#1c2336';
+    ctx.beginPath(); ctx.ellipse(-s * 0.08, -s * 0.06, s * 0.09, s * 0.065, -0.15, 0, 7);
+    ctx.ellipse(s * 0.09, -s * 0.06, s * 0.09, s * 0.065, 0.15, 0, 7); ctx.fill();
+    // Eyes
+    ctx.fillStyle = S.status === 'caught' ? '#ff6269' : '#fff7dc';
+    ctx.beginPath(); ctx.arc(-s * 0.07, -s * 0.065, s * 0.032, 0, 7); ctx.arc(s * 0.09, -s * 0.065, s * 0.032, 0, 7); ctx.fill();
+    // Nose & Curator Cap
+    ctx.fillStyle = '#171c2b'; ctx.beginPath(); ctx.arc(s * 0.02, 0, s * 0.03, 0, 7); ctx.fill();
+    ctx.fillStyle = '#1e2e4f'; rrect(-s * 0.17, -s * 0.27, s * 0.34, s * 0.1, 4); ctx.fill();
+    ctx.fillStyle = '#f6d98c'; ctx.beginPath(); ctx.arc(s * 0.03, -s * 0.22, s * 0.035, 0, 7); ctx.fill();
+    if (S.status === 'caught') {
+      ctx.scale(S.p.face, 1);
+      ctx.fillStyle = '#ff6269'; ctx.font = `900 ${Math.round(s * 0.42)}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.fillText('!', 0, -s * 0.36);
+    }
+    ctx.restore();
+  }
+
+  function render() {
+    const { w, h, cell: s, ox, oy } = geom, lv = S.lv, wing = WINGS[lv.wing - 1];
+    ctx.clearRect(0, 0, w, h);
+
+    // Outer museum brass frame
+    ctx.save();
+    rrect(ox - 4, oy - 4, lv.cols * s + 8, lv.rows * s + 8, 12);
+    ctx.fillStyle = '#0e1424'; ctx.fill();
+    ctx.strokeStyle = 'rgba(231,185,90,0.45)'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.restore();
+
+    // 1. Floor & Walls
+    for (let r = 0; r < lv.rows; r++) {
+      for (let c = 0; c < lv.cols; c++) {
+        const x = ox + c * s, y = oy + r * s;
+        if (isOuter(lv, c, r) || hasPos(lv.walls, c, r)) {
+          ctx.fillStyle = '#13192b'; ctx.fillRect(x, y, s, s);
+          ctx.fillStyle = '#1e2842'; rrect(x + 2, y + 2, s - 4, s - 4, 4); ctx.fill();
+          ctx.strokeStyle = 'rgba(231,185,90,0.2)'; ctx.lineWidth = 1; ctx.stroke();
+        } else {
+          ctx.fillStyle = (c + r) % 2 ? wing.floorA : wing.floorB;
+          ctx.fillRect(x, y, s, s);
+          ctx.strokeStyle = 'rgba(255,244,210,0.04)'; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, s - 1, s - 1);
+        }
+      }
+    }
+
+    // 2. Rail tracks
+    for (const l of S.lights) {
+      if (l.type !== 'rail') continue;
+      const cs = l.rail.map(n => n.c), rs = l.rail.map(n => n.r);
+      const minC = Math.min(...cs), maxC = Math.max(...cs), minR = Math.min(...rs), maxR = Math.max(...rs);
+      ctx.strokeStyle = 'rgba(231,185,90,0.48)'; ctx.lineWidth = 2;
+      const x1 = ox + (minC + 0.5) * s, x2 = ox + (maxC + 0.5) * s, y1 = oy + (minR + 0.5) * s, y2 = oy + (maxR + 0.5) * s;
+      ctx.beginPath(); ctx.moveTo(x1, y1 - 3); ctx.lineTo(x2, y2 - 3); ctx.moveTo(x1, y1 + 3); ctx.lineTo(x2, y2 + 3); ctx.stroke();
+    }
+
+    // 3. Exit, Switches, Gates, KeyDoors, Keys
+    const [ec, er] = lv.exit, allGot = S.relics.every(x => x.got);
+    {
+      const x = ox + ec * s, y = oy + er * s;
+      ctx.fillStyle = allGot ? 'rgba(68,212,156,0.22)' : 'rgba(231,185,90,0.1)';
+      rrect(x + 3, y + 3, s - 6, s - 6, 7); ctx.fill();
+      ctx.strokeStyle = allGot ? '#44d49c' : 'rgba(231,185,90,0.45)';
+      ctx.lineWidth = allGot ? 2.2 : 1.2; ctx.stroke();
+      ctx.fillStyle = allGot ? '#aefce0' : '#b8a98a';
+      ctx.font = `700 ${Math.max(9, Math.round(s * 0.24))}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(allGot ? '撤离门' : '值班门', x + s / 2, y + s / 2);
+    }
+
+    for (const sw of lv.switches) {
+      const cx = ox + (sw.c + 0.5) * s, cy = oy + (sw.r + 0.5) * s;
+      ctx.save(); ctx.setLineDash([3, 4]); ctx.strokeStyle = 'rgba(92,225,230,0.25)'; ctx.lineWidth = 1.2;
+      for (const tid of sw.targets) {
+        const t = S.lights.find(x => x.id === tid) || S.gates.find(x => x.id === tid);
+        if (t) { ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ox + (t.c + 0.5) * s, oy + (t.r + 0.5) * s); ctx.stroke(); }
+      }
+      ctx.restore();
+      ctx.fillStyle = '#1b4759'; rrect(ox + sw.c * s + 6, oy + sw.r * s + 6, s - 12, s - 12, 6); ctx.fill();
+      ctx.strokeStyle = '#5ce1e6'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.fillStyle = '#bdf8ff'; ctx.beginPath(); ctx.arc(cx, cy, s * 0.12, 0, 7); ctx.fill();
+    }
+
+    for (const g of S.gates) {
+      const x = ox + g.c * s, y = oy + g.r * s;
+      if (g.open) {
+        ctx.strokeStyle = 'rgba(92,225,230,0.45)'; ctx.lineWidth = 1.5; ctx.setLineDash([4, 3]);
+        rrect(x + 4, y + 4, s - 8, s - 8, 5); ctx.stroke(); ctx.setLineDash([]);
+      } else {
+        ctx.fillStyle = '#3c4a63'; rrect(x + 3, y + 3, s - 6, s - 6, 5); ctx.fill();
+        ctx.strokeStyle = '#5ce1e6'; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.fillStyle = '#8fa4c4'; ctx.fillRect(x + 7, y + s * 0.45, s - 14, 3);
+      }
+    }
+
+    for (const d of S.keyDoors) {
+      const x = ox + d.c * s, y = oy + d.r * s;
+      if (d.open) {
+        ctx.strokeStyle = 'rgba(231,185,90,0.42)'; ctx.lineWidth = 1.4; ctx.setLineDash([4, 3]);
+        rrect(x + 4, y + 4, s - 8, s - 8, 5); ctx.stroke(); ctx.setLineDash([]);
+      } else {
+        ctx.fillStyle = '#593b1d'; rrect(x + 3, y + 3, s - 6, s - 6, 5); ctx.fill();
+        ctx.strokeStyle = '#f0c869'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#ffd978'; ctx.beginPath(); ctx.arc(x + s / 2, y + s * 0.44, s * 0.1, 0, 7); ctx.fill();
+        ctx.fillRect(x + s * 0.46, y + s * 0.48, s * 0.08, s * 0.2);
+      }
+    }
+
+    for (const k of S.keys) {
+      if (k.got) continue;
+      const cx = ox + (k.c + 0.5) * s, cy = oy + (k.r + 0.5) * s + Math.sin(animT * 4) * 2;
+      ctx.strokeStyle = '#ffd86b'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(cx - s * 0.1, cy, s * 0.11, 0, 7); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(cx + s * 0.01, cy); ctx.lineTo(cx + s * 0.22, cy); ctx.lineTo(cx + s * 0.22, cy + s * 0.09); ctx.moveTo(cx + s * 0.14, cy); ctx.lineTo(cx + s * 0.14, cy + s * 0.08); ctx.stroke();
+    }
+
+    // 4. Baffles (wood display cabinets) & Glass cabinets
+    for (const [c, r] of lv.baffles) {
+      const x = ox + c * s, y = oy + r * s;
+      ctx.fillStyle = '#5d3a27'; rrect(x + 3, y + 3, s - 6, s - 6, 6); ctx.fill();
+      ctx.fillStyle = '#7c4e33'; rrect(x + 6, y + 6, s - 12, s - 14, 4); ctx.fill();
+      ctx.strokeStyle = '#d9a853'; ctx.lineWidth = 1.5; rrect(x + 3, y + 3, s - 6, s - 6, 6); ctx.stroke();
+    }
+    for (const [c, r] of lv.glasses) {
+      const x = ox + c * s, y = oy + r * s;
+      ctx.fillStyle = 'rgba(92,225,230,0.22)'; rrect(x + 4, y + 4, s - 8, s - 8, 6); ctx.fill();
+      ctx.strokeStyle = 'rgba(140,242,250,0.8)'; ctx.lineWidth = 1.6; ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x + 9, y + s - 10); ctx.lineTo(x + s - 10, y + 9); ctx.stroke();
+    }
+
+    // 5. Decoy targeting overlay
+    if (S.decoyMode) {
+      for (let r = 1; r < lv.rows - 1; r++) {
+        for (let c = 1; c < lv.cols - 1; c++) {
+          if (!canWalk(c, r, 0) || (c === S.p.c && r === S.p.r)) continue;
+          const near = S.lights.some(l => !l.off && Math.abs(c - l.c) + Math.abs(r - l.r) <= 2 && !(c === l.c && r === l.r));
+          if (near) {
+            ctx.fillStyle = 'rgba(92,225,230,0.22)';
+            rrect(ox + c * s + 3, oy + r * s + 3, s - 6, s - 6, 6); ctx.fill();
+            ctx.strokeStyle = 'rgba(92,225,230,0.68)'; ctx.lineWidth = 1.2; ctx.stroke();
+          }
+        }
+      }
+    }
+
+    // 6. Light beams (drawn over floor/glass, crisp volumetric tint)
+    for (const [ks, ids] of S.beams.entries()) {
+      const [c, r] = ks.split(',').map(Number);
+      const x = ox + c * s, y = oy + r * s;
+      const alert = S.status === 'caught' && ids.includes(caughtLightId);
+      ctx.fillStyle = alert ? 'rgba(255,82,92,0.44)' : 'rgba(255,216,102,0.28)';
+      ctx.fillRect(x + 1, y + 1, s - 2, s - 2);
+      ctx.strokeStyle = alert ? 'rgba(255,110,120,0.7)' : 'rgba(255,224,130,0.34)';
+      ctx.lineWidth = 1; ctx.strokeRect(x + 1.5, y + 1.5, s - 3, s - 3);
+    }
+
+    // 7. Relics
+    for (const rel of S.relics) {
+      if (!rel.got) drawRelic(ox + (rel.c + 0.5) * s, oy + (rel.r + 0.5) * s, s, rel.kind);
+    }
+
+    // 8. Light fixtures + next-turn direction hint
+    for (const l of S.lights) {
+      const cx = ox + (l.vc + 0.5) * s, cy = oy + (l.vr + 0.5) * s;
+      ctx.save(); ctx.translate(cx, cy);
+      ctx.fillStyle = l.off ? '#2c3347' : l.decoyLeft > 0 ? '#1c4d61' : '#3a2d1b';
+      ctx.beginPath(); ctx.arc(0, 0, s * 0.31, 0, 7); ctx.fill();
+      ctx.strokeStyle = l.off ? '#66708a' : l.decoyLeft > 0 ? '#5ce1e6' : '#f0c869';
+      ctx.lineWidth = 2; ctx.stroke();
+      if (!l.off) {
+        const dirs = l.type === 'dual' ? [l.dir, OPP[l.dir]] : [l.dir];
+        for (const dn of dirs) {
+          const a = DIRS[dn].ang;
+          ctx.save(); ctx.rotate(a);
+          ctx.fillStyle = '#fff0b3';
+          ctx.beginPath(); ctx.moveTo(s * 0.14, -s * 0.11); ctx.lineTo(s * 0.33, 0); ctx.lineTo(s * 0.14, s * 0.11); ctx.closePath(); ctx.fill();
+          ctx.restore();
+        }
+        // Subtle next-direction indicator dot
+        const nd = nextLightDir(l);
+        if (nd && nd !== l.dir) {
+          const d = DIRS[nd];
+          ctx.fillStyle = 'rgba(255,240,180,0.75)';
+          ctx.beginPath(); ctx.arc(d.dx * s * 0.38, d.dy * s * 0.38, 2.6, 0, 7); ctx.fill();
+        }
+      } else {
+        ctx.fillStyle = '#8b96b0'; ctx.font = `700 ${Math.round(s * 0.24)}px sans-serif`;
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('OFF', 0, 1);
+      }
+      ctx.restore();
+    }
+
+    // 9. Active Acorn decoy + ripple
+    if (S.acorn) {
+      const cx = ox + (S.acorn.c + 0.5) * s, cy = oy + (S.acorn.r + 0.5) * s;
+      const rp = (animT * 1.8) % 1;
+      ctx.strokeStyle = `rgba(92,225,230,${(1 - rp) * 0.7})`; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(cx, cy, s * (0.2 + rp * 0.7), 0, 7); ctx.stroke();
+      ctx.fillStyle = '#c4833f'; ctx.beginPath(); ctx.arc(cx, cy + 2, s * 0.16, 0, 7); ctx.fill();
+      ctx.fillStyle = '#5c391b'; ctx.beginPath(); ctx.arc(cx, cy - 2, s * 0.16, Math.PI, 0); ctx.fill();
+      ctx.fillStyle = '#e3fdff'; ctx.font = `800 ${Math.round(s * 0.26)}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.fillText(String(Math.max(1, S.acorn.left)), cx, cy - s * 0.26);
+    }
+
+    // 10. Level 1 gentle first-move affordance pulse
+    if (S.lvId === 1 && S.steps === 0 && S.status === 'playing' && !dragPath.length) {
+      const gx = ox + 4.5 * s, gy = oy + 5.5 * s, pulse = 0.5 + 0.5 * Math.sin(animT * 5);
+      ctx.strokeStyle = `rgba(246,217,140,${0.35 + pulse * 0.55})`; ctx.lineWidth = 2.2;
+      ctx.beginPath(); ctx.arc(gx, gy, s * (0.24 + pulse * 0.08), 0, 7); ctx.stroke();
+      ctx.fillStyle = '#f6d98c'; ctx.font = `700 ${Math.round(s * 0.28)}px sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('→', ox + 4 * s, gy);
+    }
+
+    // 11. Drag path preview
+    if (dragPath.length) {
+      ctx.save(); ctx.strokeStyle = '#f6d98c'; ctx.lineWidth = 3.5; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      ctx.setLineDash([5, 5]); ctx.beginPath();
+      ctx.moveTo(ox + (S.p.vc + 0.5) * s, oy + (S.p.vr + 0.5) * s);
+      for (const [c, r] of dragPath) ctx.lineTo(ox + (c + 0.5) * s, oy + (r + 0.5) * s);
+      ctx.stroke(); ctx.setLineDash([]);
+      const [lc, lr] = dragPath[dragPath.length - 1];
+      ctx.fillStyle = '#f6d98c'; ctx.beginPath(); ctx.arc(ox + (lc + 0.5) * s, oy + (lr + 0.5) * s, 5, 0, 7); ctx.fill();
+      ctx.restore();
+    }
+
+    // 12. Protagonist Raccoon
+    drawRaccoon(ox + (S.p.vc + 0.5) * s, oy + (S.p.vr + 0.5) * s, s);
+
+    // 13. Particles & Floating feedback
+    for (const pt of particles) {
+      const a = Math.max(0, 1 - pt.t / pt.life);
+      ctx.globalAlpha = a; ctx.fillStyle = pt.col;
+      ctx.beginPath(); ctx.arc(ox + (pt.c + 0.5) * s, oy + (pt.r + 0.5) * s, 3 * a + 1, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    for (const fl of floats) {
+      const a = Math.max(0, 1 - fl.t / 0.9);
+      ctx.globalAlpha = a; ctx.fillStyle = fl.col;
+      ctx.font = `700 ${Math.max(11, Math.round(s * 0.27))}px sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.fillText(fl.txt, ox + (fl.c + 0.5) * s, oy + (fl.r + 0.2 - fl.t * 0.7) * s);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function loop(ts) {
+    const dt = Math.min(0.05, lastTs ? (ts - lastTs) / 1000 : 0.016);
+    lastTs = ts; animT += dt;
+    if (S) {
+      const k = Math.min(1, dt * 16);
+      S.p.vc += (S.p.c - S.p.vc) * k; S.p.vr += (S.p.r - S.p.vr) * k;
+      if (S.p.hop > 0) S.p.hop = Math.max(0, S.p.hop - dt * 5.5);
+      for (const l of S.lights) { l.vc += (l.c - l.vc) * k; l.vr += (l.r - l.vr) * k; }
+      if (stepQueue.length && S.status === 'playing') {
+        stepTimer -= dt;
+        if (stepTimer <= 0) {
+          const act = stepQueue.shift();
+          execTurn(act);
+          stepTimer = 0.145;
+        }
+      }
+      particles = particles.filter(pt => { pt.t += dt; pt.c += pt.vx * dt; pt.r += pt.vy * dt; return pt.t < pt.life; });
+      floats = floats.filter(fl => { fl.t += dt; return fl.t < 0.9; });
+      render();
+    }
+    requestAnimationFrame(loop);
+  }
+
+  /* =========================================================
+     4. READ-ONLY STATE SNAPSHOT FOR REPLAY & VERIFICATION
+     ========================================================= */
+  Object.defineProperty(window,'__dyState',{writable:false, configurable:false, value: () => ({
+    score: bestRunScore, scoreCap: LEVELS.length * 100 + 50, totalLevels:LEVELS.length, queued:stepQueue.length,
+    started:S.started, reason:S.caughtReason, armed:S.decoyMode,
+    level: S.lvId, title: S.lv.title, status: S.status,
+    maxUnlocked, bestRunScore, steps: S.steps, parSteps: S.lv.parSteps,
+    keysHeld: S.keysHeld, decoysLeft: S.decoysLeft,
+    player: { c: S.p.c, r: S.p.r }, exit: S.lv.exit.slice(),
+    board: { cols: S.lv.cols, rows: S.lv.rows, cell: geom.cell, ox: geom.ox, oy: geom.oy },
+    relics: S.relics.map(x => ({ id: x.id, c: x.c, r: x.r, got: x.got })),
+    lights: S.lights.map(l => ({ id: l.id, c: l.c, r: l.r, dir: l.dir, off: l.off, decoyLeft: l.decoyLeft })),
+    gates: S.gates.map(g => ({ id: g.id, c: g.c, r: g.r, open: g.open })),
+    keyDoors: S.keyDoors.map(d => ({ id: d.id, c: d.c, r: d.r, open: d.open }))
+  })});
+
+  loadLevel(maxUnlocked);
+  requestAnimationFrame(loop);
+})();
+window.addEventListener('DOMContentLoaded', () => window.Dreamyard?.ready(), {once: true});
+</script>
+</body>
+</html>

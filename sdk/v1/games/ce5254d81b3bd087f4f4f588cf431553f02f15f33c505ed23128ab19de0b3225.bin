@@ -1,0 +1,2980 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Room 807: Don't Hand It Over</title>
+  <style>
+    :root {
+      --bg: #080a12;
+      --panel: #111524;
+      --panel-2: #181e33;
+      --ink: #06070c;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --yellow: #FFD400;
+      --yellow-dark: #d4a400;
+      --red: #ff2e4c;
+      --red-dark: #b91c34;
+      --cyan: #38bdf8;
+      --amber: #ffaa33;
+      --green: #22c55e;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input, textarea {
+      user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: #05060b;
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+
+    .app {
+      position: relative;
+      width: 100%;
+      max-width: 440px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      overflow: hidden;
+      padding: env(safe-area-inset-top, 0px) 10px max(10px, env(safe-area-inset-bottom, 0px));
+      gap: 7px;
+    }
+
+    /* ==================== TOP HUD BAR ==================== */
+    .topbar {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 6px;
+      gap: 6px;
+      z-index: 5;
+    }
+
+    .brand-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .room-pill {
+      background: var(--yellow);
+      color: var(--ink);
+      font-weight: 900;
+      font-size: 12px;
+      letter-spacing: 0.6px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 2px solid var(--ink);
+      box-shadow: 0 2px 0 var(--ink);
+      white-space: nowrap;
+    }
+
+    .progress-pill {
+      background: var(--panel-2);
+      color: #fde68a;
+      font-weight: 800;
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(255, 212, 0, 0.35);
+      white-space: nowrap;
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 32px;
+      height: 28px;
+      border-radius: 999px;
+      border: 1.5px solid rgba(148, 163, 184, 0.35);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .lang-pill {
+      display: inline-flex;
+      align-items: center;
+      background: var(--panel);
+      border: 1.5px solid rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+      padding: 2px;
+      gap: 2px;
+      cursor: pointer;
+    }
+
+    .lang-opt {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 8px;
+      border-radius: 999px;
+      color: var(--muted);
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+
+    .lang-opt.active {
+      background: var(--yellow);
+      color: var(--ink);
+    }
+
+    /* ==================== CHALLENGE BANNER (ONLY WHEN ?c=...) ==================== */
+    .challenge-banner {
+      flex: 0 0 auto;
+      display: none;
+      align-items: center;
+      gap: 7px;
+      background: linear-gradient(90deg, rgba(255, 46, 76, 0.22), rgba(255, 212, 0, 0.16));
+      border: 1.5px solid rgba(255, 212, 0, 0.55);
+      border-radius: 9px;
+      padding: 5px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      color: #fef08a;
+      line-height: 1.25;
+    }
+
+    .challenge-banner.visible {
+      display: flex;
+    }
+
+    /* ==================== DELIVERY ORDER HOOK BAR ==================== */
+    .order-card {
+      flex: 0 0 auto;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      background: linear-gradient(135deg, #17121f 0%, #1c1018 100%);
+      border: 2px solid var(--red);
+      border-left: 5px solid var(--red);
+      border-radius: 11px;
+      padding: 7px 9px;
+      box-shadow: 0 4px 14px rgba(255, 46, 76, 0.22), 0 3px 0 var(--ink);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .order-card::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 0% 50%, rgba(255, 46, 76, 0.18), transparent 55%);
+      pointer-events: none;
+    }
+
+    .order-avatar {
+      flex: 0 0 44px;
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 2px solid var(--yellow);
+      overflow: hidden;
+      background: #182035;
+      box-shadow: 0 0 10px rgba(255, 212, 0, 0.3);
+      position: relative;
+      z-index: 1;
+    }
+
+    .order-body {
+      flex: 1;
+      min-width: 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .order-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 2px;
+    }
+
+    .order-tag {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      color: #ff6b81;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .order-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--red);
+      box-shadow: 0 0 6px var(--red);
+      animation: blinkDot 1.2s ease-in-out infinite;
+    }
+
+    @keyframes blinkDot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.8); }
+    }
+
+    .order-customer {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--yellow);
+      white-space: nowrap;
+    }
+
+    .order-note {
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: 900;
+      line-height: 1.26;
+      color: #fff5f6;
+      text-shadow: 0 1px 0 rgba(0, 0, 0, 0.7);
+    }
+
+    .order-note mark {
+      background: rgba(255, 46, 76, 0.32);
+      color: #ffe4e8;
+      padding: 0 3px;
+      border-radius: 3px;
+    }
+
+    /* ==================== COMIC STORYBOARD STAGE ==================== */
+    .stage-wrap {
+      flex: 1 1 auto;
+      min-height: 0;
+      position: relative;
+      border-radius: 13px;
+      border: 2.5px solid #05060b;
+      background: #080a12;
+      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.08), 0 6px 0 var(--ink);
+      overflow: hidden;
+    }
+
+    .stage-camera {
+      width: 100%;
+      height: 100%;
+      transform-origin: center center;
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1), filter 0.24s ease;
+      will-change: transform;
+    }
+
+    .stage-camera.zoom-mirror {
+      transform: scale(1.82) translate(-24%, 4%);
+      filter: contrast(1.12) brightness(1.06);
+    }
+
+    .stage-camera.impact-shake {
+      animation: comicShake 0.34s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+
+    @keyframes comicShake {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      20% { transform: translate3d(-6px, 3px, 0) scale(1.03); }
+      45% { transform: translate3d(6px, -4px, 0) scale(1.04); }
+      70% { transform: translate3d(-4px, 2px, 0) scale(1.02); }
+    }
+
+    .scene-svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* Flash beat overlay */
+    .stage-flash {
+      position: absolute;
+      inset: 0;
+      background: #ffffff;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.16s ease-out;
+      z-index: 6;
+    }
+
+    .stage-flash.on {
+      opacity: 0.78;
+    }
+
+    /* Bottom narrative caption strip inside comic panel */
+    .stage-caption {
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      bottom: 8px;
+      background: rgba(8, 10, 18, 0.9);
+      border: 2px solid var(--ink);
+      border-left: 4px solid var(--yellow);
+      border-radius: 8px;
+      padding: 6px 9px;
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.3;
+      color: #f1f5f9;
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.75);
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .stage-caption strong {
+      color: var(--yellow);
+    }
+
+    /* SVG micro-animations for cinematic life */
+    .anim-warm-breathe {
+      animation: warmBreathe 3.2s ease-in-out infinite;
+    }
+    @keyframes warmBreathe {
+      0%, 100% { opacity: 0.94; }
+      50% { opacity: 1; }
+    }
+
+    .anim-leo-idle {
+      transform-origin: 150px 300px;
+      animation: leoBreath 2.8s ease-in-out infinite;
+    }
+    @keyframes leoBreath {
+      0%, 100% { transform: translateY(4px); }
+      50% { transform: translateY(1px); }
+    }
+
+    .anim-hand-reach {
+      transform-origin: 165px 330px;
+      animation: handBeckon 2.1s ease-in-out infinite;
+    }
+    @keyframes handBeckon {
+      0%, 100% { transform: translate(0, 0) rotate(0deg); }
+      50% { transform: translate(-3px, 2px) rotate(1.8deg); }
+    }
+
+    .anim-elev-left {
+      animation: elevLeft 4.4s ease-in-out infinite;
+    }
+    @keyframes elevLeft {
+      0%, 15% { transform: translateX(0); }
+      65%, 80% { transform: translateX(6px); }
+      100% { transform: translateX(0); }
+    }
+
+    .anim-elev-right {
+      animation: elevRight 4.4s ease-in-out infinite;
+    }
+    @keyframes elevRight {
+      0%, 15% { transform: translateX(0); }
+      65%, 80% { transform: translateX(-6px); }
+      100% { transform: translateX(0); }
+    }
+
+    .anim-pulse-ring {
+      transform-origin: 314px 186px;
+      animation: pulseRing 2s ease-in-out infinite;
+    }
+    @keyframes pulseRing {
+      0%, 100% { opacity: 0.25; transform: scale(0.92); }
+      50% { opacity: 0.95; transform: scale(1.06); }
+    }
+
+    .anim-wave-hand {
+      transform-origin: 262px 270px;
+      animation: waveHand 0.55s ease-in-out infinite alternate;
+    }
+    @keyframes waveHand {
+      from { transform: translate(248px, 224px) rotate(-6deg); }
+      to { transform: translate(244px, 220px) rotate(8deg); }
+    }
+
+    .anim-candle-flicker {
+      transform-origin: 58px -10px;
+      animation: flicker 0.5s ease-in-out infinite alternate;
+    }
+    @keyframes flicker {
+      from { opacity: 0.88; transform: scaleY(0.95); }
+      to { opacity: 1; transform: scaleY(1.08); }
+    }
+
+    .anim-confetti {
+      animation: confettiFloat 2.4s ease-in-out infinite alternate;
+    }
+    @keyframes confettiFloat {
+      from { transform: translateY(-2px); }
+      to { transform: translateY(5px); }
+    }
+
+    /* ==================== ACTION DOCK (CHOICES & ENDING CARD) ==================== */
+    .dock {
+      flex: 0 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      z-index: 5;
+    }
+
+    .choice-btn {
+      width: 100%;
+      min-height: 54px;
+      border-radius: 12px;
+      border: 2.5px solid var(--ink);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      cursor: pointer;
+      text-align: left;
+      font-family: inherit;
+      transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.1s ease;
+      position: relative;
+    }
+
+    .choice-btn:active {
+      transform: translateY(2px);
+    }
+
+    .choice-btn.primary {
+      background: linear-gradient(180deg, #ffe24a 0%, #FFD400 100%);
+      color: var(--ink);
+      box-shadow: 0 4px 0 #8a6b00, 0 6px 14px rgba(255, 212, 0, 0.22);
+    }
+
+    .choice-btn.secondary {
+      background: linear-gradient(180deg, #253352 0%, #172138 100%);
+      color: #f8fafc;
+      border-color: #38bdf8;
+      box-shadow: 0 4px 0 #0b1222, 0 6px 14px rgba(56, 189, 248, 0.16);
+    }
+
+    .choice-btn.danger {
+      background: linear-gradient(180deg, #ff4764 0%, #e11d48 100%);
+      color: #ffffff;
+      box-shadow: 0 4px 0 #7f0d26, 0 6px 14px rgba(255, 46, 76, 0.24);
+    }
+
+    .choice-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .choice-icon {
+      font-size: 20px;
+      flex: 0 0 auto;
+      line-height: 1;
+    }
+
+    .choice-text {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .choice-title {
+      font-size: 14.5px;
+      font-weight: 900;
+      line-height: 1.2;
+    }
+
+    .choice-sub {
+      font-size: 11px;
+      font-weight: 700;
+      opacity: 0.78;
+      margin-top: 2px;
+      line-height: 1.15;
+    }
+
+    .tried-badge {
+      flex: 0 0 auto;
+      font-size: 10px;
+      font-weight: 900;
+      padding: 3px 7px;
+      border-radius: 999px;
+      background: rgba(8, 10, 18, 0.22);
+      border: 1px solid currentColor;
+      white-space: nowrap;
+    }
+
+    /* ==================== ENDING SUMMARY CARD ==================== */
+    .ending-card {
+      background: linear-gradient(180deg, #141a2e 0%, #0d111f 100%);
+      border: 2px solid rgba(255, 212, 0, 0.55);
+      border-radius: 13px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      box-shadow: 0 4px 0 var(--ink);
+      max-height: 44dvh;
+      overflow-y: auto;
+    }
+
+    .ending-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ending-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 900;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1.5px solid var(--ink);
+    }
+
+    .ending-badge.ruined_surprise {
+      background: #ff2e4c;
+      color: #ffffff;
+    }
+
+    .ending-badge.twin_busted {
+      background: #38bdf8;
+      color: #070b14;
+    }
+
+    .ending-badge.double_surprise {
+      background: var(--yellow);
+      color: #070b14;
+    }
+
+    .ending-score {
+      font-size: 11px;
+      font-weight: 800;
+      color: #fde68a;
+    }
+
+    .ending-desc {
+      margin: 0;
+      font-size: 12.2px;
+      line-height: 1.38;
+      color: #e2e8f0;
+      font-weight: 600;
+    }
+
+    /* Challenge comparison reveal box */
+    .compare-box {
+      background: rgba(255, 212, 0, 0.1);
+      border: 1.5px solid rgba(255, 212, 0, 0.45);
+      border-radius: 9px;
+      padding: 7px 9px;
+      font-size: 11.2px;
+      line-height: 1.35;
+      color: #fef3c7;
+    }
+
+    .compare-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 800;
+    }
+
+    .compare-verdict {
+      margin-top: 3px;
+      font-weight: 900;
+      color: var(--yellow);
+    }
+
+    /* 3-Ending tracker strip */
+    .endings-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 5px;
+    }
+
+    .ending-slot {
+      font-size: 10px;
+      font-weight: 800;
+      text-align: center;
+      padding: 4px 4px;
+      border-radius: 7px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .ending-slot.unlocked {
+      border-color: rgba(255, 212, 0, 0.6);
+      color: #fef08a;
+      background: rgba(255, 212, 0, 0.12);
+    }
+
+    .ending-slot.current {
+      border-color: var(--yellow);
+      background: rgba(255, 212, 0, 0.24);
+      color: #ffffff;
+    }
+
+    .ending-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .ending-sub-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+    }
+
+    .ending-sub-row.single {
+      grid-template-columns: 1fr;
+    }
+
+    .act-btn {
+      border-radius: 10px;
+      border: 2px solid var(--ink);
+      padding: 9px 10px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.1s ease;
+    }
+
+    .act-btn:active {
+      transform: translateY(1.5px);
+    }
+
+    .act-btn.rewind {
+      background: var(--yellow);
+      color: var(--ink);
+      box-shadow: 0 3px 0 #8a6b00;
+      font-size: 13.5px;
+    }
+
+    .act-btn.challenge {
+      background: #ff2e4c;
+      color: #ffffff;
+      box-shadow: 0 3px 0 #831126;
+    }
+
+    .act-btn.next-game {
+      background: #1e293b;
+      color: #e2e8f0;
+      border-color: #475569;
+      box-shadow: 0 3px 0 #090c14;
+    }
+
+    /* ==================== CHALLENGE & IDEA DRAWER MODAL ==================== */
+    .drawer-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(4, 6, 12, 0.78);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 30;
+      padding: 10px;
+    }
+
+    .drawer-backdrop.open {
+      display: flex;
+    }
+
+    .drawer {
+      width: 100%;
+      max-height: 92%;
+      overflow-y: auto;
+      background: #121728;
+      border: 2.5px solid var(--yellow);
+      border-radius: 16px;
+      padding: 14px;
+      box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.65);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .drawer-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .drawer-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 900;
+      color: var(--yellow);
+    }
+
+    .drawer-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(148, 163, 184, 0.4);
+      background: #1e253d;
+      color: #fff;
+      font-weight: 900;
+      cursor: pointer;
+    }
+
+    .drawer-label {
+      font-size: 11.5px;
+      font-weight: 800;
+      color: #cbd5e1;
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .taunt-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .taunt-opt {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #192138;
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #f1f5f9;
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .taunt-opt.selected {
+      border-color: var(--yellow);
+      background: rgba(255, 212, 0, 0.14);
+      color: #fef08a;
+    }
+
+    .taunt-radio {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 2px solid var(--muted);
+      flex: 0 0 14px;
+      position: relative;
+    }
+
+    .taunt-opt.selected .taunt-radio {
+      border-color: var(--yellow);
+    }
+
+    .taunt-opt.selected .taunt-radio::after {
+      content: "";
+      position: absolute;
+      inset: 2px;
+      border-radius: 50%;
+      background: var(--yellow);
+    }
+
+    .idea-box {
+      background: #0d1221;
+      border: 1.5px solid rgba(56, 189, 248, 0.35);
+      border-radius: 10px;
+      padding: 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .idea-input {
+      width: 100%;
+      border-radius: 8px;
+      border: 1.5px solid #334155;
+      background: #161e34;
+      color: #ffffff;
+      padding: 8px 9px;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .idea-input:focus {
+      border-color: var(--cyan);
+    }
+
+    .idea-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10.5px;
+      color: var(--muted);
+      gap: 8px;
+    }
+
+    .drawer-btns {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .card-preview-wrap {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      background: #090c16;
+      border-radius: 10px;
+      padding: 8px;
+      border: 1px solid rgba(255, 212, 0, 0.3);
+    }
+
+    .card-preview-wrap.visible {
+      display: flex;
+    }
+
+    .card-preview-img {
+      width: 100%;
+      max-width: 240px;
+      border-radius: 8px;
+      border: 1.5px solid var(--yellow);
+      display: block;
+    }
+
+    .toast {
+      position: absolute;
+      left: 50%;
+      top: 56px;
+      transform: translateX(-50%) translateY(-10px);
+      background: var(--yellow);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 900;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 2px solid var(--ink);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      z-index: 50;
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    @media (max-height: 700px) {
+      .app { gap: 5px; padding-bottom: 6px; }
+      .order-card { padding: 5px 8px; }
+      .order-note { font-size: 11.5px; }
+      .choice-btn { min-height: 46px; padding: 8px 12px; }
+      .choice-title { font-size: 13.5px; }
+      .choice-sub { display: none; }
+    }
+  </style>
+<style>#btn-challenge,#btn-open-share,#challengeBtn,[data-action="open_challenge"]{display:none!important}</style></head>
+<body>
+  <main class="app" id="app">
+    <!-- Top Bar -->
+    <header class="topbar">
+      <div class="brand-group">
+        <span class="room-pill" id="brandBadge">ROOM 807</span>
+        <span class="progress-pill" id="progressPill">0/3 Endings</span>
+      </div>
+      <div class="controls-group">
+        <button class="icon-btn" id="muteBtn" type="button" aria-label="Toggle sound" title="Toggle sound">🔊</button>
+        <div class="lang-pill" id="langToggle" role="button" tabindex="0" aria-label="Switch language">
+          <span class="lang-opt active" data-lang="en">EN</span>
+          <span class="lang-opt" data-lang="zh">中</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Inbound Challenge Banner (strictly whitelisted copy, never URL text) -->
+    <section class="challenge-banner" id="challengeBanner" aria-live="polite">
+      <span aria-hidden="true">🎯</span>
+      <span id="challengeBannerText"></span>
+    </section>
+
+    <!-- High-Tension Delivery Order Card -->
+    <section class="order-card" aria-label="Delivery order note">
+      <div class="order-avatar" id="orderAvatar"></div>
+      <div class="order-body">
+        <div class="order-meta">
+          <span class="order-tag"><span class="order-dot"></span><span id="orderLabel">ORDER NOTE #807</span></span>
+          <span class="order-customer" id="orderCustomer">Leo · 🎂 Cake</span>
+        </div>
+        <p class="order-note" id="orderNoteText"></p>
+      </div>
+    </section>
+
+    <!-- Comic Storyboard Viewport -->
+    <section class="stage-wrap" id="stageWrap">
+      <div class="stage-camera" id="stageCamera"></div>
+      <div class="stage-flash" id="stageFlash"></div>
+      <div class="stage-caption" id="stageCaption"></div>
+    </section>
+
+    <!-- Bottom Choice / Ending Dock -->
+    <section class="dock" id="dock"></section>
+
+    <!-- Challenge Friend + Open-Intent Idea Drawer -->
+    <div class="drawer-backdrop" id="drawerBackdrop" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+      <div class="drawer">
+        <div class="drawer-head">
+          <h2 class="drawer-title" id="drawerTitle">Challenge a Friend</h2>
+          <button class="drawer-close" id="drawerClose" type="button" aria-label="Close">✕</button>
+        </div>
+
+        <div>
+          <span class="drawer-label" id="tauntSectionLabel">1. Pick a teaser line (safe preset):</span>
+          <div class="taunt-list" id="tauntList"></div>
+        </div>
+
+        <div class="idea-box">
+          <label class="drawer-label" for="ideaInput" id="ideaLabel" style="margin:0;"></label>
+          <input class="idea-input" id="ideaInput" type="text" maxlength="80" autocomplete="off" />
+          <div class="idea-meta">
+            <span id="ideaPrivacyNote"></span>
+            <span id="ideaCounter">0/80</span>
+          </div>
+        </div>
+
+        <div class="drawer-btns">
+          <button class="act-btn rewind" id="copyLinkBtn" type="button"></button>
+          <button class="act-btn challenge" id="genCardBtn" type="button"></button>
+        </div>
+
+        <div class="card-preview-wrap" id="cardPreviewWrap">
+          <img class="card-preview-img" id="cardPreviewImg" alt="Challenge card preview" />
+          <a class="act-btn next-game" id="downloadCardLink" download="room807-challenge.png" style="width:100%;text-decoration:none;"></a>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </main>
+
+  <script>
+const gameRound = window.Dreamyard?.createRound();
+// Dreamyard · Room 807: Don't Hand It Over — High-Contrast Comic Storyboard Artwork
+// Zero external dependencies. Multi-layered vector comic panels with halftone shading & CSS animation hooks.
+(function (global) {
+  'use strict';
+
+  const SHARED_DEFS = `
+    <defs>
+      <!-- Comic Ben-Day halftone dot patterns -->
+      <pattern id="ht-dark" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+        <circle cx="2" cy="2" r="1.25" fill="#070910" opacity="0.34"/>
+      </pattern>
+      <pattern id="ht-amber" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-22)">
+        <circle cx="2.5" cy="2.5" r="1.35" fill="#ff9e2c" opacity="0.24"/>
+      </pattern>
+      <pattern id="ht-cyan" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+        <circle cx="2" cy="2" r="1.15" fill="#38bdf8" opacity="0.22"/>
+      </pattern>
+      <pattern id="ht-red" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(20)">
+        <circle cx="2.5" cy="2.5" r="1.4" fill="#ff2e4c" opacity="0.22"/>
+      </pattern>
+
+      <!-- Dramatic lighting gradients -->
+      <linearGradient id="g-hall-bg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#0b0f1d"/>
+        <stop offset="55%" stop-color="#141c33"/>
+        <stop offset="100%" stop-color="#090c17"/>
+      </linearGradient>
+      <radialGradient id="g-door-warm" cx="62%" cy="38%" r="72%">
+        <stop offset="0%" stop-color="#fff0c2"/>
+        <stop offset="32%" stop-color="#ffba49"/>
+        <stop offset="72%" stop-color="#b85318"/>
+        <stop offset="100%" stop-color="#2c120d"/>
+      </radialGradient>
+      <linearGradient id="g-door-wood" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#1d1418"/>
+        <stop offset="65%" stop-color="#2e1f24"/>
+        <stop offset="100%" stop-color="#4d2c20"/>
+      </linearGradient>
+      <linearGradient id="g-cap-yellow" x1="0.15" y1="0" x2="0.85" y2="1">
+        <stop offset="0%" stop-color="#FFF275"/>
+        <stop offset="44%" stop-color="#FFD400"/>
+        <stop offset="100%" stop-color="#DF9E00"/>
+      </linearGradient>
+      <linearGradient id="g-cap-brim" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#FFD400"/>
+        <stop offset="55%" stop-color="#D49500"/>
+        <stop offset="100%" stop-color="#8C5D00"/>
+      </linearGradient>
+      <linearGradient id="g-skin-warm" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ffe1c4"/>
+        <stop offset="62%" stop-color="#f2be96"/>
+        <stop offset="100%" stop-color="#c98462"/>
+      </linearGradient>
+      <linearGradient id="g-skin-cool" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#f6dcc6"/>
+        <stop offset="55%" stop-color="#d8b099"/>
+        <stop offset="100%" stop-color="#8b6b78"/>
+      </linearGradient>
+      <linearGradient id="g-hoodie" x1="0" y1="0" x2="0.8" y2="1">
+        <stop offset="0%" stop-color="#354059"/>
+        <stop offset="55%" stop-color="#20283d"/>
+        <stop offset="100%" stop-color="#111624"/>
+      </linearGradient>
+      <linearGradient id="g-hoodie-alt" x1="0" y1="0" x2="0.8" y2="1">
+        <stop offset="0%" stop-color="#2d3a54"/>
+        <stop offset="55%" stop-color="#1a2236"/>
+        <stop offset="100%" stop-color="#0d1220"/>
+      </linearGradient>
+      <linearGradient id="g-mirror-bg" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#0d172a"/>
+        <stop offset="50%" stop-color="#162742"/>
+        <stop offset="100%" stop-color="#0a1020"/>
+      </linearGradient>
+      <linearGradient id="g-steel" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#1c2940"/>
+        <stop offset="35%" stop-color="#334869"/>
+        <stop offset="70%" stop-color="#22324d"/>
+        <stop offset="100%" stop-color="#111b2d"/>
+      </linearGradient>
+      <linearGradient id="g-elev-glow" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#d8f3ff"/>
+        <stop offset="45%" stop-color="#7cd4fd"/>
+        <stop offset="100%" stop-color="#1d4d73"/>
+      </linearGradient>
+      <linearGradient id="g-mirror-sheen" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>
+        <stop offset="28%" stop-color="#bae6fd" stop-opacity="0.03"/>
+        <stop offset="52%" stop-color="#ffffff" stop-opacity="0.16"/>
+        <stop offset="68%" stop-color="#ffffff" stop-opacity="0"/>
+        <stop offset="100%" stop-color="#7dd3fc" stop-opacity="0.12"/>
+      </linearGradient>
+      <linearGradient id="g-brass" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#f8dc8c"/>
+        <stop offset="50%" stop-color="#c4943a"/>
+        <stop offset="100%" stop-color="#6b4b18"/>
+      </linearGradient>
+      <linearGradient id="g-cake-box" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#fffdf8"/>
+        <stop offset="65%" stop-color="#f3e9dc"/>
+        <stop offset="100%" stop-color="#d8c3ae"/>
+      </linearGradient>
+      <radialGradient id="g-gold-burst" cx="50%" cy="46%" r="60%">
+        <stop offset="0%" stop-color="#fff7c2"/>
+        <stop offset="45%" stop-color="#ffc94d"/>
+        <stop offset="85%" stop-color="#d96b1f"/>
+        <stop offset="100%" stop-color="#23121b"/>
+      </radialGradient>
+      <radialGradient id="g-drama-burst" cx="50%" cy="48%" r="62%">
+        <stop offset="0%" stop-color="#ffe45e"/>
+        <stop offset="35%" stop-color="#ff4d6d"/>
+        <stop offset="78%" stop-color="#48112d"/>
+        <stop offset="100%" stop-color="#0f0917"/>
+      </radialGradient>
+      <filter id="glow-yellow" x="-25%" y="-25%" width="150%" height="150%">
+        <feGaussianBlur stdDeviation="3.5" result="blur"/>
+        <feMerge>
+          <feMergeNode in="blur"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+      <filter id="glow-candle" x="-50%" y="-50%" width="200%" height="200%">
+        <feGaussianBlur stdDeviation="3.5" result="blur"/>
+        <feMerge>
+          <feMergeNode in="blur"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+      <clipPath id="clip-left-panel">
+        <polygon points="0,0 236,0 222,490 0,490"/>
+      </clipPath>
+      <clipPath id="clip-right-panel">
+        <polygon points="242,0 390,0 390,490 228,490"/>
+      </clipPath>
+      <clipPath id="clip-mirror-glass">
+        <rect x="248" y="20" width="130" height="446" rx="8"/>
+      </clipPath>
+      <clipPath id="clip-zoom-main">
+        <rect x="10" y="10" width="370" height="332" rx="10"/>
+      </clipPath>
+      <clipPath id="clip-zoom-inset">
+        <rect x="10" y="352" width="370" height="128" rx="10"/>
+      </clipPath>
+    </defs>
+  `;
+
+  function esc(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  // Reusable high-contrast comic speech bubble
+  function speechBubble(x, y, w, h, tailPts, text, opts) {
+    const o = opts || {};
+    const fill = o.fill || '#fffdf5';
+    const stroke = o.stroke || '#090b12';
+    const textColor = o.textColor || '#090b12';
+    const fontSize = o.fontSize || 13;
+    const lines = Array.isArray(text) ? text : [text];
+    const lineH = fontSize * 1.22;
+    const startY = y + h / 2 - ((lines.length - 1) * lineH) / 2 + fontSize * 0.34;
+    const tspans = lines
+      .map(
+        (ln, i) =>
+          `<text x="${x + w / 2}" y="${startY + i * lineH}" text-anchor="middle" font-size="${fontSize}" font-weight="900" fill="${textColor}" font-family="system-ui, -apple-system, 'PingFang SC', sans-serif">${esc(ln)}</text>`
+      )
+      .join('');
+    return `
+      <g class="comic-bubble ${o.cls || ''}">
+        <rect x="${x + 3}" y="${y + 4}" width="${w}" height="${h}" rx="12" fill="#070910" opacity="0.55"/>
+        ${tailPts ? `<polygon points="${tailPts}" fill="${fill}" stroke="${stroke}" stroke-width="2.6" stroke-linejoin="round"/>` : ''}
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12" fill="${fill}" stroke="${stroke}" stroke-width="2.6"/>
+        ${tailPts ? `<polygon points="${tailPts}" fill="${fill}"/>` : ''}
+        ${tspans}
+      </g>
+    `;
+  }
+
+  // Sleek unmistakable Bright Yellow Baseball Cap (#FFD400) — never looks like a hard hat!
+  // dir: 'front' | 'right' | 'left'
+  function baseballCap(cx, cy, scale, dir) {
+    const s = scale || 1;
+    if (dir === 'right') {
+      return `
+        <g transform="translate(${cx},${cy}) scale(${s})" filter="url(#glow-yellow)">
+          <!-- Sporty sloped baseball crown -->
+          <path d="M-46,4 C-46,-28 -22,-44 4,-44 C30,-44 46,-26 46,4 Z" fill="url(#g-cap-yellow)" stroke="#080a10" stroke-width="3.2" stroke-linejoin="round"/>
+          <ellipse cx="4" cy="-44" rx="5.5" ry="3" fill="#FFD400" stroke="#080a10" stroke-width="2.2"/>
+          <path d="M4,-42 C-8,-26 -10,-12 -10,2" fill="none" stroke="#b57d00" stroke-width="1.8" opacity="0.7"/>
+          <path d="M4,-42 C18,-26 22,-12 22,2" fill="none" stroke="#b57d00" stroke-width="1.8" opacity="0.7"/>
+          <path d="M-24,-30 C-12,-38 4,-39 18,-35" fill="none" stroke="#fff9b0" stroke-width="3.5" stroke-linecap="round"/>
+          <!-- Long forward-swept baseball visor pointing right -->
+          <path d="M-36,4 C-2,-6 44,-6 74,10 C77,15 70,21 56,18 C28,10 -6,8 -38,10 Z" fill="url(#g-cap-brim)" stroke="#080a10" stroke-width="3.2" stroke-linejoin="round"/>
+          <path d="M-12,2 C18,-2 48,1 66,11" fill="none" stroke="#fff394" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- Emblem L on front-right panel -->
+          <circle cx="24" cy="-18" r="8.5" fill="#090b12"/>
+          <text x="24" y="-14" text-anchor="middle" font-size="11" font-weight="900" fill="#FFD400" font-family="system-ui, sans-serif">L</text>
+        </g>
+      `;
+    }
+    if (dir === 'left') {
+      return `
+        <g transform="translate(${cx},${cy}) scale(${s})" filter="url(#glow-yellow)">
+          <path d="M-46,4 C-46,-26 -30,-44 -4,-44 C22,-44 46,-28 46,4 Z" fill="url(#g-cap-yellow)" stroke="#080a10" stroke-width="3.2" stroke-linejoin="round"/>
+          <ellipse cx="-4" cy="-44" rx="5.5" ry="3" fill="#FFD400" stroke="#080a10" stroke-width="2.2"/>
+          <path d="M-4,-42 C8,-26 10,-12 10,2" fill="none" stroke="#b57d00" stroke-width="1.8" opacity="0.7"/>
+          <path d="M-4,-42 C-18,-26 -22,-12 -22,2" fill="none" stroke="#b57d00" stroke-width="1.8" opacity="0.7"/>
+          <path d="M-18,-35 C-4,-39 12,-38 24,-30" fill="none" stroke="#fff9b0" stroke-width="3.5" stroke-linecap="round"/>
+          <!-- Long forward-swept baseball visor pointing left -->
+          <path d="M36,4 C2,-6 -44,-6 -74,10 C-77,15 -70,21 -56,18 C-28,10 6,8 38,10 Z" fill="url(#g-cap-brim)" stroke="#080a10" stroke-width="3.2" stroke-linejoin="round"/>
+          <path d="M12,2 C-18,-2 -48,1 -66,11" fill="none" stroke="#fff394" stroke-width="2.2" stroke-linecap="round"/>
+          <!-- Emblem L on front-left panel (upright!) -->
+          <circle cx="-24" cy="-18" r="8.5" fill="#090b12"/>
+          <text x="-24" y="-14" text-anchor="middle" font-size="11" font-weight="900" fill="#FFD400" font-family="system-ui, sans-serif">L</text>
+        </g>
+      `;
+    }
+    // Front 3/4 baseball cap (distinct curved forward visor + panel stitching!)
+    return `
+      <g transform="translate(${cx},${cy}) scale(${s})" filter="url(#glow-yellow)">
+        <!-- Curved baseball cap crown -->
+        <path d="M-44,6 C-45,-28 -25,-46 0,-46 C26,-46 45,-28 44,6 Z" fill="url(#g-cap-yellow)" stroke="#080a10" stroke-width="3.4" stroke-linejoin="round"/>
+        <!-- Top button & stitched 6-panel seams -->
+        <ellipse cx="0" cy="-46" rx="6" ry="3.2" fill="#FFD400" stroke="#080a10" stroke-width="2.2"/>
+        <path d="M0,-43 C-10,-28 -14,-12 -14,2" fill="none" stroke="#b57d00" stroke-width="1.8" opacity="0.7"/>
+        <path d="M0,-43 C10,-28 14,-12 14,2" fill="none" stroke="#b57d00" stroke-width="1.8" opacity="0.7"/>
+        <path d="M-24,-31 C-12,-39 4,-40 18,-36" fill="none" stroke="#fff9b0" stroke-width="3.6" stroke-linecap="round" opacity="0.88"/>
+        <!-- Front circular emblem L -->
+        <circle cx="1" cy="-19" r="9.5" fill="#090b12"/>
+        <text x="1" y="-15" text-anchor="middle" font-size="12" font-weight="900" fill="#FFD400" font-family="system-ui, sans-serif">L</text>
+        <!-- Distinct angled baseball cap bill (slightly 3/4 asymmetrical so it reads 100% as a cap!) -->
+        <path d="M-45,4 C-22,-8 22,-8 58,9 C63,14 57,23 44,21 C18,12 -18,10 -44,14 C-50,14 -50,8 -45,4 Z" fill="url(#g-cap-brim)" stroke="#080a10" stroke-width="3.3" stroke-linejoin="round"/>
+        <path d="M-36,6 C-12,-2 22,-1 48,10" fill="none" stroke="#fff394" stroke-width="2.2" stroke-linecap="round"/>
+      </g>
+    `;
+  }
+
+  // =========================================================================
+  // SCENE 1: OPENING — Room 807 Doorway (60% Left) + Hallway Mirror (40% Right)
+  // =========================================================================
+  function renderOpening(lang) {
+    const isZh = lang === 'zh';
+    const doorBubble = isZh ? ['太好了，', '刚好送到！'] : ['Awesome—', 'right on time!'];
+    const mirrorTag = isZh ? '走廊穿衣镜' : 'HALLWAY MIRROR';
+    const elevCue = isZh ? '同款黄帽?!' : 'SAME CAP?!';
+    const boxTag = isZh ? '807 蛋糕' : 'CAKE #807';
+
+    return `
+    <svg class="scene-svg scene-opening" viewBox="0 0 390 490" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${isZh ? '807房门口与走廊镜面分镜' : 'Room 807 doorway and hallway mirror comic panel'}">
+      ${SHARED_DEFS}
+
+      <rect width="390" height="490" fill="#080a12"/>
+
+      <!-- ==================== LEFT 60%: ROOM 807 DOORWAY ==================== -->
+      <g clip-path="url(#clip-left-panel)" class="layer-doorway">
+        <rect x="0" y="0" width="240" height="490" fill="url(#g-hall-bg)"/>
+        <!-- Warm apartment interior glow -->
+        <polygon points="62,20 236,20 226,490 62,490" fill="url(#g-door-warm)" class="anim-warm-breathe"/>
+        <g opacity="0.22">
+          <ellipse cx="182" cy="96" rx="46" ry="38" fill="#fff7d6"/>
+          <rect x="190" y="142" width="40" height="190" fill="#5e2412"/>
+        </g>
+        <polygon points="62,20 236,20 226,490 62,490" fill="url(#ht-amber)"/>
+
+        <!-- Door frame molding -->
+        <path d="M54,12 L238,12 L238,24 L66,24 L66,490 L54,490 Z" fill="#18121a" stroke="#070910" stroke-width="2.5"/>
+
+        <!-- Heavy wooden apartment door swung ajar on left -->
+        <polygon points="0,10 66,22 66,490 0,490" fill="url(#g-door-wood)" stroke="#070910" stroke-width="3"/>
+        <polygon points="10,48 54,56 54,232 10,238" fill="none" stroke="#150d10" stroke-width="2.5"/>
+        <polygon points="10,256 54,254 54,454 10,462" fill="none" stroke="#150d10" stroke-width="2.5"/>
+        <!-- Brass Apartment Plaque 807 (fully inside safe area!) -->
+        <g transform="translate(10, 126) skewY(5)">
+          <rect x="0" y="0" width="46" height="27" rx="4" fill="url(#g-brass)" stroke="#070910" stroke-width="2.4"/>
+          <text x="23" y="19.5" text-anchor="middle" font-size="15.5" font-weight="900" fill="#181108" font-family="system-ui, sans-serif">807</text>
+        </g>
+        <line x1="65" y1="22" x2="65" y2="490" stroke="#ffd88a" stroke-width="2.4" opacity="0.75"/>
+
+        <!-- DOOR-LEO CHARACTER -->
+        <g class="anim-leo-idle">
+          <!-- Hoodie torso -->
+          <path d="M80,276 C86,248 110,234 146,232 C182,230 212,248 222,286 L230,432 L72,432 Z" fill="url(#g-hoodie)" stroke="#080a10" stroke-width="3.2" stroke-linejoin="round"/>
+          <!-- Warm amber rim highlight -->
+          <path d="M196,246 C212,258 220,274 222,298" fill="none" stroke="#ffd479" stroke-width="3" stroke-linecap="round" opacity="0.85"/>
+          <!-- Hoodie collar & drawstrings -->
+          <path d="M114,236 C126,258 158,262 178,240 C172,226 126,224 114,236 Z" fill="#182033" stroke="#080a10" stroke-width="2.8"/>
+          <path d="M134,256 C132,276 130,292 134,306" fill="none" stroke="#e2e8f0" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M162,256 C165,274 168,290 164,304" fill="none" stroke="#e2e8f0" stroke-width="2.6" stroke-linecap="round"/>
+
+          <!-- Neck -->
+          <path d="M132,216 L132,244 C142,250 158,250 166,242 L166,214 Z" fill="#d99b76" stroke="#080a10" stroke-width="2.8"/>
+          <path d="M134,222 C146,232 158,232 166,222 L166,214 L134,216 Z" fill="#9e5d45" opacity="0.55"/>
+
+          <!-- Ears -->
+          <path d="M107,178 C99,178 97,194 104,202 C108,206 112,204 113,198" fill="url(#g-skin-warm)" stroke="#080a10" stroke-width="2.8"/>
+          <path d="M192,178 C200,178 202,194 195,202 C191,206 187,204 186,198" fill="url(#g-skin-warm)" stroke="#080a10" stroke-width="2.8"/>
+
+          <!-- Head -->
+          <path d="M110,158 C110,194 115,216 135,228 C145,234 156,234 166,228 C184,216 190,194 190,158 Z" fill="url(#g-skin-warm)" stroke="#080a10" stroke-width="3.2" stroke-linejoin="round"/>
+          <path d="M111,158 C134,167 168,167 189,158 L189,173 C166,181 134,181 111,172 Z" fill="#8b4e38" opacity="0.34"/>
+
+          <!-- Tousled dark hair under cap -->
+          <path d="M107,154 C103,166 105,178 112,182 C113,172 117,165 123,162 Z" fill="#171923" stroke="#080a10" stroke-width="2.4"/>
+          <path d="M192,154 C196,166 194,178 187,182 C186,172 182,165 176,162 Z" fill="#171923" stroke="#080a10" stroke-width="2.4"/>
+          <path d="M122,160 L132,170 L139,161 L150,169 L158,161 L170,168 L178,158 Z" fill="#171923" stroke="#080a10" stroke-width="2"/>
+
+          <!-- Friendly expressive eyes & grin -->
+          <path d="M122,175 Q132,170 141,174" fill="none" stroke="#151722" stroke-width="3" stroke-linecap="round"/>
+          <path d="M159,174 Q169,170 179,175" fill="none" stroke="#151722" stroke-width="3" stroke-linecap="round"/>
+          <ellipse cx="132" cy="186" rx="6.2" ry="5.5" fill="#ffffff" stroke="#080a10" stroke-width="2.2"/>
+          <circle cx="133.5" cy="186" r="3.4" fill="#141824"/>
+          <circle cx="131.8" cy="184.4" r="1.4" fill="#ffffff"/>
+          <ellipse cx="168" cy="186" rx="6.2" ry="5.5" fill="#ffffff" stroke="#080a10" stroke-width="2.2"/>
+          <circle cx="166.5" cy="186" r="3.4" fill="#141824"/>
+          <circle cx="164.8" cy="184.4" r="1.4" fill="#ffffff"/>
+          <path d="M150,186 L147,199 L154,200" fill="none" stroke="#8a4f38" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <ellipse cx="122" cy="197" rx="7" ry="3.5" fill="#ff756b" opacity="0.28"/>
+          <ellipse cx="178" cy="197" rx="7" ry="3.5" fill="#ff756b" opacity="0.28"/>
+          <path d="M135,209 Q150,223 166,209 Z" fill="#ffffff" stroke="#080a10" stroke-width="2.6" stroke-linejoin="round"/>
+          <path d="M140,214 Q150,220 161,214" fill="none" stroke="#c94f55" stroke-width="2.2" opacity="0.6"/>
+
+          <!-- ICONIC BRIGHT YELLOW BASEBALL CAP #1 -->
+          ${baseballCap(150, 146, 1.04, 'front')}
+
+          <!-- Connected hoodie arm & reaching hand toward cake -->
+          <g class="anim-hand-reach">
+            <path d="M188,262 C210,296 208,334 176,356 L142,340 C162,320 166,296 158,274" fill="#253048" stroke="#080a10" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M140,336 L176,352 L171,364 L134,347 Z" fill="#171e2e" stroke="#080a10" stroke-width="2.6"/>
+            <path d="M138,348 C126,358 118,370 122,380 C125,386 135,386 144,380 L156,390 C162,394 170,390 168,383 L160,374 L174,382 C180,384 185,378 181,372 L166,362 L179,366 C185,367 188,360 182,356 L168,350 Z" fill="url(#g-skin-warm)" stroke="#080a10" stroke-width="3" stroke-linejoin="round"/>
+          </g>
+        </g>
+
+        <!-- Foreground POV: Courier holding Birthday Cake Box -->
+        <g transform="translate(-4, 376)">
+          <polygon points="18,46 156,28 196,68 48,108" fill="#070910" opacity="0.5"/>
+          <polygon points="16,42 152,22 184,58 46,84" fill="#fffdf7" stroke="#080a10" stroke-width="3" stroke-linejoin="round"/>
+          <polygon points="16,42 46,84 46,118 16,78" fill="#d9c6b4" stroke="#080a10" stroke-width="3" stroke-linejoin="round"/>
+          <polygon points="46,84 184,58 184,96 46,118" fill="url(#g-cake-box)" stroke="#080a10" stroke-width="3" stroke-linejoin="round"/>
+          <polygon points="74,33 96,30 124,69 102,73" fill="#ff2e4c" stroke="#080a10" stroke-width="2.4"/>
+          <polygon points="102,73 124,69 124,106 102,110" fill="#d91839" stroke="#080a10" stroke-width="2.4"/>
+          <polygon points="31,63 168,40 176,49 38,73" fill="#ff2e4c" stroke="#080a10" stroke-width="2.4"/>
+          <path d="M98,48 C80,28 66,44 92,53 C72,64 88,75 102,56 C122,68 138,54 110,47 C130,34 114,24 98,48 Z" fill="#ff4764" stroke="#080a10" stroke-width="2.4" stroke-linejoin="round"/>
+          <g transform="translate(118, 76) rotate(-10)">
+            <rect x="0" y="0" width="54" height="20" rx="3" fill="#fff7d6" stroke="#080a10" stroke-width="2"/>
+            <text x="27" y="13.5" text-anchor="middle" font-size="9.5" font-weight="900" fill="#b91c1c" font-family="system-ui, sans-serif">${esc(boxTag)}</text>
+          </g>
+        </g>
+
+        <!-- Door-Leo speech bubble -->
+        ${speechBubble(72, 22, 138, 46, '136,68 146,84 156,68', doorBubble, { fontSize: 13.5 })}
+      </g>
+
+      <!-- ==================== RIGHT 40%: HALLWAY FULL-LENGTH MIRROR ==================== -->
+      <g clip-path="url(#clip-right-panel)" class="layer-mirror">
+        <rect x="226" y="0" width="164" height="490" fill="#0a0e1b"/>
+        <rect x="226" y="0" width="164" height="490" fill="url(#ht-dark)"/>
+
+        <!-- Ornate dark-brass full-length mirror frame (safe inside 390px!) -->
+        <rect x="242" y="14" width="142" height="458" rx="12" fill="url(#g-brass)" stroke="#070910" stroke-width="3.2"/>
+        <rect x="246" y="18" width="134" height="450" rx="9" fill="#1e1711" stroke="#070910" stroke-width="2"/>
+
+        <g clip-path="url(#clip-mirror-glass)">
+          <rect x="248" y="20" width="130" height="446" fill="url(#g-mirror-bg)"/>
+          <polygon points="248,20 378,20 360,104 266,104" fill="#091020"/>
+          <polygon points="248,466 378,466 360,368 266,368" fill="#0b1324"/>
+          <line x1="248" y1="20" x2="266" y2="104" stroke="#223759" stroke-width="1.8"/>
+          <line x1="378" y1="20" x2="360" y2="104" stroke="#223759" stroke-width="1.8"/>
+          <line x1="248" y1="466" x2="266" y2="368" stroke="#223759" stroke-width="1.8"/>
+          <line x1="378" y1="466" x2="360" y2="368" stroke="#223759" stroke-width="1.8"/>
+
+          <!-- Elevator overhead floor indicator '08' -->
+          <rect x="293" y="72" width="40" height="20" rx="4" fill="#070b14" stroke="#475569" stroke-width="1.8"/>
+          <text x="313" y="86.5" text-anchor="middle" font-size="13" font-weight="900" fill="#ff3b5c" font-family="monospace">08</text>
+
+          <!-- Elevator Frame -->
+          <rect x="263" y="102" width="100" height="266" fill="#0e1626" stroke="#06080f" stroke-width="3"/>
+          <rect x="269" y="108" width="88" height="254" fill="url(#g-elev-glow)"/>
+          <rect x="269" y="108" width="88" height="254" fill="url(#ht-cyan)"/>
+
+          <!-- TWIN BROTHER PEEKING OUT OF ELEVATOR GAP — VISUAL ANCHOR #2 -->
+          <g class="anim-twin-peek">
+            <path d="M275,260 C288,246 336,246 351,266 L351,362 L275,362 Z" fill="#182236" stroke="#070910" stroke-width="2.6"/>
+            <path d="M285,180 C285,210 291,230 313,238 C333,232 341,210 341,180 Z" fill="url(#g-skin-cool)" stroke="#070910" stroke-width="2.8"/>
+            <path d="M293,196 L308,201" stroke="#0b0d14" stroke-width="3" stroke-linecap="round"/>
+            <path d="M333,196 L318,201" stroke="#0b0d14" stroke-width="3" stroke-linecap="round"/>
+            <ellipse cx="302" cy="206" rx="6" ry="5.5" fill="#ffffff" stroke="#070910" stroke-width="2"/>
+            <circle cx="303" cy="206" r="2.8" fill="#090c14"/>
+            <circle cx="301.8" cy="204.8" r="1.1" fill="#ffffff"/>
+            <ellipse cx="325" cy="206" rx="6" ry="5.5" fill="#ffffff" stroke="#070910" stroke-width="2"/>
+            <circle cx="324" cy="206" r="2.8" fill="#090c14"/>
+            <circle cx="322.8" cy="204.8" r="1.1" fill="#ffffff"/>
+            <path d="M334,191 C338,196 338,201 334,202 C330,201 330,196 334,191 Z" fill="#7dd3fc" stroke="#070910" stroke-width="1.5"/>
+
+            <!-- Finger raised to lips in urgent "SHHH" gesture -->
+            <path d="M311,216 C311,210 319,210 319,216 L319,246 C319,252 309,252 309,246 Z" fill="url(#g-skin-cool)" stroke="#070910" stroke-width="2.4"/>
+            <ellipse cx="314" cy="247" rx="11" ry="8" fill="url(#g-skin-cool)" stroke="#070910" stroke-width="2.4"/>
+
+            <!-- IDENTICAL BRIGHT YELLOW BASEBALL CAP #2 -->
+            ${baseballCap(313, 174, 0.72, 'front')}
+          </g>
+
+          <!-- Sliding Steel Elevator Doors -->
+          <g class="anim-elev-left">
+            <rect x="263" y="104" width="25" height="262" fill="url(#g-steel)" stroke="#06080f" stroke-width="2.6"/>
+            <line x1="286" y1="104" x2="286" y2="366" stroke="#7dd3fc" stroke-width="1.6" opacity="0.6"/>
+          </g>
+          <g class="anim-elev-right">
+            <rect x="338" y="104" width="25" height="262" fill="url(#g-steel)" stroke="#06080f" stroke-width="2.6"/>
+            <line x1="340" y1="104" x2="340" y2="366" stroke="#7dd3fc" stroke-width="1.6" opacity="0.6"/>
+          </g>
+
+          <!-- Pulsing attention ring around mirror yellow cap -->
+          <circle cx="313" cy="184" r="41" fill="none" stroke="#FFD400" stroke-width="2.4" stroke-dasharray="6 5" class="anim-pulse-ring"/>
+
+          <!-- Glass reflection streaks -->
+          <rect x="248" y="20" width="130" height="446" fill="url(#g-mirror-sheen)"/>
+          <polygon points="248,66 378,8 378,32 248,92" fill="#ffffff" opacity="0.12"/>
+
+          <!-- Mirror Label Pill (centered safely inside mirror!) -->
+          <rect x="256" y="30" width="114" height="22" rx="6" fill="#070b14" fill-opacity="0.9" stroke="#38bdf8" stroke-width="1.4"/>
+          <text x="313" y="45" text-anchor="middle" font-size="9.5" font-weight="800" fill="#bae6fd" letter-spacing="0.4" font-family="system-ui, sans-serif">${esc(mirrorTag)}</text>
+
+          <!-- Punchy yellow clue callout below elevator (above caption bar!) -->
+          <g transform="translate(256, 378)">
+            <rect x="0" y="0" width="114" height="30" rx="8" fill="#FFD400" stroke="#070910" stroke-width="2.6"/>
+            <text x="57" y="19.5" text-anchor="middle" font-size="11.5" font-weight="900" fill="#090b12" font-family="system-ui, sans-serif">⚡ ${esc(elevCue)}</text>
+          </g>
+        </g>
+      </g>
+
+      <!-- Dramatic Diagonal Comic Gutter Slash -->
+      <polygon points="233,0 245,0 231,490 219,490" fill="#070910"/>
+      <line x1="239" y1="0" x2="225" y2="490" stroke="#FFD400" stroke-width="1.8" opacity="0.55"/>
+    </svg>`;
+  }
+
+  // =========================================================================
+  // SCENE 2: ACT 2 — EXTREME MIRROR CLOSE-UP (Twin whispering SHHH! + Door Hand!)
+  // =========================================================================
+  function renderMirrorZoom(lang) {
+    const isZh = lang === 'zh';
+    const shhBubble = isZh ? ['嘘——！！', '把车推过来！'] : ['SHHH!!', 'PUSH IT HERE!'];
+    const doorBubble = isZh ? ['喂，看什么呢？', '蛋糕给我呀！'] : ['Hey—you good?', 'Hand it over!'];
+    const topTag = isZh ? '特写 · 镜中电梯缝' : 'CLOSE-UP · ELEVATOR';
+
+    return `
+    <svg class="scene-svg scene-zoom" viewBox="0 0 390 490" preserveAspectRatio="xMidYMin meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${isZh ? '镜中电梯缝特写分镜' : 'Extreme close-up of twin in elevator mirror crack'}">
+      ${SHARED_DEFS}
+      <rect width="390" height="490" fill="#070910"/>
+
+      <!-- ==================== TOP 70%: MIRROR EXTREME CLOSE-UP ==================== -->
+      <g clip-path="url(#clip-zoom-main)">
+        <rect x="10" y="10" width="370" height="332" fill="url(#g-elev-glow)"/>
+        <rect x="10" y="10" width="370" height="332" fill="url(#ht-cyan)"/>
+
+        <!-- Foreshadowing party silhouettes hiding behind him -->
+        <g opacity="0.28">
+          <circle cx="110" cy="180" r="24" fill="#1e3a5f"/>
+          <path d="M84,234 C88,202 134,202 138,234 L138,342 L84,342 Z" fill="#1e3a5f"/>
+          <circle cx="282" cy="186" r="22" fill="#1e3a5f"/>
+          <path d="M256,236 C260,206 302,206 306,236 L306,342 L256,342 Z" fill="#1e3a5f"/>
+          <ellipse cx="294" cy="116" rx="18" ry="22" fill="#fb7185"/>
+          <ellipse cx="102" cy="122" rx="16" ry="20" fill="#facc15"/>
+        </g>
+
+        <!-- TWIN BROTHER EXTREME CLOSE-UP -->
+        <g class="anim-twin-frantic">
+          <path d="M110,278 C126,244 262,244 278,280 L286,348 L102,348 Z" fill="url(#g-hoodie)" stroke="#070910" stroke-width="3.6"/>
+          <path d="M160,256 C174,274 214,274 228,256" fill="none" stroke="#070910" stroke-width="3"/>
+          <rect x="172" y="220" width="44" height="44" fill="#c79782" stroke="#070910" stroke-width="3"/>
+          <!-- Ears -->
+          <path d="M135,172 C126,172 124,192 132,200" fill="url(#g-skin-cool)" stroke="#070910" stroke-width="3"/>
+          <path d="M253,172 C262,172 264,192 256,200" fill="url(#g-skin-cool)" stroke="#070910" stroke-width="3"/>
+          <!-- Head -->
+          <path d="M138,142 C138,194 146,228 174,244 C188,250 202,250 214,244 C242,228 250,194 250,142 Z" fill="url(#g-skin-cool)" stroke="#070910" stroke-width="3.6"/>
+          <!-- Hair bangs -->
+          <path d="M140,144 L154,160 L166,146 L182,160 L196,146 L214,158 L228,146 L248,148 L248,134 L140,134 Z" fill="#151822" stroke="#070910" stroke-width="2.4"/>
+
+          <!-- Panicked wide eyes -->
+          <path d="M154,168 L181,176" stroke="#090b12" stroke-width="4" stroke-linecap="round"/>
+          <path d="M234,168 L207,176" stroke="#090b12" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="170" cy="186" rx="12" ry="10.5" fill="#ffffff" stroke="#070910" stroke-width="2.8"/>
+          <circle cx="172" cy="186" r="5" fill="#090b12"/>
+          <circle cx="170" cy="183.5" r="2" fill="#ffffff"/>
+          <ellipse cx="218" cy="186" rx="12" ry="10.5" fill="#ffffff" stroke="#070910" stroke-width="2.8"/>
+          <circle cx="216" cy="186" r="5" fill="#090b12"/>
+          <circle cx="214" cy="183.5" r="2" fill="#ffffff"/>
+          <!-- Sweat drops -->
+          <path d="M238,164 C246,174 246,183 238,185 C230,183 230,174 238,164 Z" fill="#38bdf8" stroke="#070910" stroke-width="2.2"/>
+          <path d="M146,186 C151,193 151,198 146,200 C141,198 141,193 146,186 Z" fill="#38bdf8" stroke="#070910" stroke-width="1.8"/>
+          <ellipse cx="194" cy="219" rx="11" ry="7" fill="#5e242c" stroke="#070910" stroke-width="2.6"/>
+
+          <!-- SLEEK BRIGHT YELLOW BASEBALL CAP CLOSE-UP -->
+          ${baseballCap(194, 132, 1.32, 'front')}
+
+          <!-- Urgent SHHH finger -->
+          <g transform="translate(0, 4)">
+            <path d="M186,206 C186,194 202,194 202,206 L202,264 C202,274 184,274 184,264 Z" fill="url(#g-skin-cool)" stroke="#070910" stroke-width="3.2"/>
+            <path d="M168,264 C168,248 218,248 218,268 L216,296 C216,308 168,308 168,294 Z" fill="url(#g-skin-cool)" stroke="#070910" stroke-width="3.2"/>
+          </g>
+
+          <!-- Frantically waving right hand -->
+          <g class="anim-wave-hand" transform="translate(244, 224)">
+            <path d="M14,56 C4,38 10,16 26,12 C34,10 38,18 34,26 L44,18 C50,14 57,20 52,28 L42,38 L56,34 C62,34 64,42 56,46 L38,54 Z" fill="url(#g-skin-cool)" stroke="#070910" stroke-width="3" stroke-linejoin="round"/>
+            <path d="M-8,12 Q-2,-2 12,-6" fill="none" stroke="#FFD400" stroke-width="3.2" stroke-linecap="round"/>
+            <path d="M-12,26 Q-10,14 -2,6" fill="none" stroke="#FFD400" stroke-width="2.4" stroke-linecap="round"/>
+          </g>
+        </g>
+
+        <!-- Steel Elevator Doors framing left & right -->
+        <rect x="10" y="10" width="72" height="332" fill="url(#g-steel)" stroke="#070910" stroke-width="3.4"/>
+        <rect x="308" y="10" width="72" height="332" fill="url(#g-steel)" stroke="#070910" stroke-width="3.4"/>
+        <line x1="80" y1="10" x2="80" y2="342" stroke="#7dd3fc" stroke-width="2.5" opacity="0.7"/>
+        <line x1="310" y1="10" x2="310" y2="342" stroke="#7dd3fc" stroke-width="2.5" opacity="0.7"/>
+
+        <!-- Mirror glass reflection -->
+        <polygon points="10,90 380,10 380,46 10,128" fill="#ffffff" opacity="0.1"/>
+        <rect x="10" y="10" width="370" height="332" rx="10" fill="none" stroke="#c4943a" stroke-width="4"/>
+
+        <!-- Safe Top Tag & Speech Bubble (zero edge clipping!) -->
+        <rect x="22" y="22" width="156" height="24" rx="6" fill="#070b14" fill-opacity="0.92" stroke="#38bdf8" stroke-width="1.6"/>
+        <text x="100" y="38" text-anchor="middle" font-size="10.5" font-weight="900" fill="#bae6fd" letter-spacing="0.4" font-family="system-ui, sans-serif">🪞 ${esc(topTag)}</text>
+
+        ${speechBubble(230, 22, 138, 54, '252,76 232,98 270,76', shhBubble, { fill: '#FFD400', fontSize: 13 })}
+      </g>
+
+      <!-- ==================== BOTTOM 26% INSET: DOOR-LEO REACHING CLOSER! ==================== -->
+      <g clip-path="url(#clip-zoom-inset)">
+        <rect x="10" y="352" width="370" height="128" fill="url(#g-door-warm)"/>
+        <rect x="10" y="352" width="370" height="128" fill="url(#ht-amber)"/>
+
+        <g transform="translate(18, 358)">
+          <path d="M22,42 C24,78 38,98 62,102 C82,98 92,78 94,44 Z" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="3"/>
+          <path d="M24,42 L36,50 L46,43 L60,50 L74,43 L90,48 L92,38 L24,38 Z" fill="#171923"/>
+          <path d="M34,54 Q46,48 56,55" fill="none" stroke="#090b12" stroke-width="3" stroke-linecap="round"/>
+          <path d="M66,52 Q78,56 86,52" fill="none" stroke="#090b12" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="46" cy="64" r="4.2" fill="#090b12"/>
+          <circle cx="75" cy="64" r="4.2" fill="#090b12"/>
+          <path d="M48,82 Q60,78 72,83" fill="none" stroke="#090b12" stroke-width="2.8" stroke-linecap="round"/>
+          ${baseballCap(58, 34, 0.85, 'front')}
+        </g>
+
+        ${speechBubble(142, 360, 224, 48, '142,390 122,398 142,378', doorBubble, { fontSize: 13 })}
+        <rect x="10" y="352" width="370" height="128" rx="10" fill="none" stroke="#ff9e2c" stroke-width="3"/>
+      </g>
+    </svg>`;
+  }
+
+  // =========================================================================
+  // SCENE 3: ENDING 1 — RUINED SURPRISE (Party Crasher!)
+  // =========================================================================
+  function renderRuinedSurprise(lang) {
+    const isZh = lang === 'zh';
+    const bannerTxt = isZh ? '惊喜生日快乐 LEO!' : 'SURPRISE LEO!';
+    const dingSfx = isZh ? '叮——!!' : 'DING!!';
+    const twinCry = isZh ? '别拆啊!!' : 'NOOO!!';
+    const leoSay = isZh ? '哇，草莓的?!' : 'Whoa, cake?!';
+
+    return `
+    <svg class="scene-svg scene-ending-1" viewBox="0 0 390 490" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${isZh ? '结局一：惊喜派对提前暴露' : 'Ending 1: Surprise party ruined'}">
+      ${SHARED_DEFS}
+      <rect width="390" height="490" fill="url(#g-hall-bg)"/>
+      <rect width="390" height="490" fill="url(#ht-dark)"/>
+
+      <!-- WIDE OPEN ELEVATOR IN CENTER-RIGHT -->
+      <rect x="112" y="36" width="260" height="296" rx="8" fill="#ffe9a8" stroke="#070910" stroke-width="3.6"/>
+      <rect x="112" y="36" width="260" height="296" rx="8" fill="url(#ht-amber)"/>
+      <rect x="96" y="36" width="18" height="296" fill="url(#g-steel)" stroke="#070910" stroke-width="2.6"/>
+      <rect x="368" y="36" width="18" height="296" fill="url(#g-steel)" stroke="#070910" stroke-width="2.6"/>
+
+      <!-- 7 FROZEN PARTY GUESTS PACKED IN THE ELEVATOR! -->
+      <g class="anim-party-freeze">
+        <!-- Back-most row (2 extra guests peeking with balloons) -->
+        <g stroke="#070910" stroke-width="2">
+          <ellipse cx="136" cy="112" rx="13" ry="16" fill="#ff2e4c"/>
+          <ellipse cx="348" cy="112" rx="13" ry="16" fill="#38bdf8"/>
+          <circle cx="170" cy="126" r="14" fill="#d9a17c"/>
+          <circle cx="312" cy="126" r="14" fill="#ffe1c4"/>
+        </g>
+        <!-- Front crowd row (5 shocked friends with party hats & hair!) -->
+        <g stroke="#070910" stroke-width="2.4">
+          <!-- Guest 1 -->
+          <circle cx="144" cy="156" r="18" fill="#f5c6a5"/>
+          <path d="M126,152 Q144,136 162,152" fill="#3b261d"/>
+          <polygon points="133,142 144,114 155,142" fill="#ec4899"/>
+          <circle cx="139" cy="155" r="2.2" fill="#090b12"/><circle cx="149" cy="155" r="2.2" fill="#090b12"/>
+          <ellipse cx="144" cy="165" rx="3.8" ry="5" fill="#090b12"/>
+          <!-- Guest 2 -->
+          <circle cx="188" cy="150" r="18" fill="#d9a17c"/>
+          <path d="M170,146 Q188,130 206,146" fill="#181b26"/>
+          <polygon points="177,136 188,108 199,136" fill="#38bdf8"/>
+          <circle cx="183" cy="149" r="2.2" fill="#090b12"/><circle cx="193" cy="149" r="2.2" fill="#090b12"/>
+          <ellipse cx="188" cy="159" rx="3.8" ry="5" fill="#090b12"/>
+          <!-- Guest 3 -->
+          <circle cx="236" cy="148" r="18" fill="#ffe1c4"/>
+          <path d="M218,144 Q236,128 254,144" fill="#7c2d12"/>
+          <polygon points="225,134 236,106 247,134" fill="#a855f7"/>
+          <circle cx="231" cy="147" r="2.2" fill="#090b12"/><circle cx="241" cy="147" r="2.2" fill="#090b12"/>
+          <ellipse cx="236" cy="157" rx="3.8" ry="5" fill="#090b12"/>
+          <!-- Guest 4 -->
+          <circle cx="286" cy="150" r="18" fill="#e8b896"/>
+          <path d="M268,146 Q286,130 304,146" fill="#1e293b"/>
+          <polygon points="275,136 286,108 297,136" fill="#22c55e"/>
+          <circle cx="281" cy="149" r="2.2" fill="#090b12"/><circle cx="291" cy="149" r="2.2" fill="#090b12"/>
+          <ellipse cx="286" cy="159" rx="3.8" ry="5" fill="#090b12"/>
+          <!-- Guest 5 -->
+          <circle cx="334" cy="156" r="18" fill="#f3c5a2"/>
+          <path d="M316,152 Q334,136 352,152" fill="#451a03"/>
+          <polygon points="323,142 334,114 345,142" fill="#f97316"/>
+          <circle cx="329" cy="155" r="2.2" fill="#090b12"/><circle cx="339" cy="155" r="2.2" fill="#090b12"/>
+          <ellipse cx="334" cy="165" rx="3.8" ry="5" fill="#090b12"/>
+        </g>
+        <!-- Crowd shoulders -->
+        <path d="M118,266 L118,184 C144,170 174,172 196,184 C224,170 256,170 284,184 C314,170 346,174 366,190 L366,274 Z" fill="#2d3a5c" stroke="#070910" stroke-width="2.8"/>
+
+        <!-- HUGE "SURPRISE LEO!" BANNER -->
+        <g transform="translate(122, 54) rotate(-2)">
+          <rect x="0" y="0" width="238" height="38" rx="6" fill="#ff2e4c" stroke="#070910" stroke-width="3"/>
+          <rect x="5" y="5" width="228" height="28" rx="3" fill="none" stroke="#FFD400" stroke-width="1.8" stroke-dasharray="5 4"/>
+          <text x="119" y="25.5" text-anchor="middle" font-size="16" font-weight="900" fill="#fffdf5" letter-spacing="1" font-family="system-ui, sans-serif">${esc(bannerTxt)}</text>
+        </g>
+
+        <!-- TWIN BROTHER IN FRONT OF ELEVATOR (Home-Alone horror expression, detailed hoodie + baseball cap!) -->
+        <g transform="translate(204, 174)">
+          <path d="M12,96 C24,74 96,74 108,98 L114,158 L6,158 Z" fill="url(#g-hoodie)" stroke="#070910" stroke-width="3.2"/>
+          <path d="M40,80 C52,94 68,94 80,80" fill="none" stroke="#e2e8f0" stroke-width="2.4" stroke-linecap="round"/>
+          <!-- Ears & Face -->
+          <circle cx="28" cy="54" r="6" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="2.4"/>
+          <circle cx="92" cy="54" r="6" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="2.4"/>
+          <path d="M30,36 C30,66 38,84 60,90 C82,84 90,66 90,36 Z" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="3"/>
+          <!-- Dark hair bangs -->
+          <path d="M31,38 L42,46 L52,38 L62,46 L72,38 L86,44 L89,34 L31,34 Z" fill="#171923"/>
+          <!-- Shocked eyes & dropped jaw -->
+          <circle cx="47" cy="52" r="5.5" fill="#fff" stroke="#070910" stroke-width="2"/>
+          <circle cx="47" cy="52" r="2.2" fill="#090b12"/>
+          <circle cx="73" cy="52" r="5.5" fill="#fff" stroke="#070910" stroke-width="2"/>
+          <circle cx="73" cy="52" r="2.2" fill="#090b12"/>
+          <ellipse cx="60" cy="72" rx="10" ry="12" fill="#4c1120" stroke="#070910" stroke-width="2.6"/>
+          <!-- Hands slapping cheeks -->
+          <ellipse cx="24" cy="68" rx="9" ry="14" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="2.6"/>
+          <ellipse cx="96" cy="68" rx="9" ry="14" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="2.6"/>
+          <!-- BRIGHT YELLOW BASEBALL CAP -->
+          ${baseballCap(60, 28, 0.78, 'front')}
+        </g>
+      </g>
+
+      <!-- Comic Starburst "DING!!" SFX -->
+      <g transform="translate(8, 12)">
+        <polygon points="54,6 68,22 92,12 84,34 108,42 86,54 96,74 70,66 58,84 46,64 20,72 32,52 8,40 34,30 24,12 48,22" fill="#FFD400" stroke="#070910" stroke-width="3" stroke-linejoin="round"/>
+        <text x="58" y="49" text-anchor="middle" font-size="15.5" font-weight="900" fill="#090b12" font-family="system-ui, sans-serif">${esc(dingSfx)}</text>
+      </g>
+
+      <!-- FOREGROUND LEFT: BIRTHDAY-LEO ALREADY OPENING THE CAKE BOX! -->
+      <g transform="translate(4, 208)">
+        <path d="M10,126 C24,98 102,98 118,128 L130,276 L2,276 Z" fill="url(#g-hoodie)" stroke="#070910" stroke-width="3.4"/>
+        <path d="M46,108 L44,136 M80,108 L82,136" stroke="#e2e8f0" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="32" cy="78" r="7" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="2.6"/>
+        <circle cx="102" cy="78" r="7" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="2.6"/>
+        <path d="M34,54 C34,90 44,110 67,116 C92,110 100,90 100,54 Z" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="3.2"/>
+        <!-- Hair bangs -->
+        <path d="M35,56 L47,65 L56,57 L68,65 L80,57 L96,64 L99,50 L35,50 Z" fill="#171923"/>
+        <path d="M46,70 Q54,65 62,70" fill="none" stroke="#090b12" stroke-width="2.6" stroke-linecap="round"/>
+        <path d="M74,70 Q82,65 90,70" fill="none" stroke="#090b12" stroke-width="2.6" stroke-linecap="round"/>
+        <circle cx="54" cy="79" r="4.5" fill="#090b12"/>
+        <circle cx="82" cy="79" r="4.5" fill="#090b12"/>
+        <path d="M55,96 Q68,110 82,96 Z" fill="#fff" stroke="#070910" stroke-width="2.4"/>
+        <!-- BRIGHT YELLOW BASEBALL CAP -->
+        ${baseballCap(68, 46, 0.88, 'front')}
+
+        <!-- Opened Cake Box revealing strawberry cake inside -->
+        <g transform="translate(56, 146)">
+          <polygon points="4,16 32,-20 124,-14 104,20" fill="#fffdf7" stroke="#070910" stroke-width="2.8"/>
+          <ellipse cx="64" cy="30" rx="38" ry="15" fill="#fff4e6" stroke="#070910" stroke-width="2.6"/>
+          <path d="M26,30 L26,50 C26,62 102,62 102,50 L102,30 Z" fill="#ffe1c6" stroke="#070910" stroke-width="2.6"/>
+          <circle cx="46" cy="24" r="5.5" fill="#ff2e4c" stroke="#070910" stroke-width="1.8"/>
+          <circle cx="64" cy="20" r="6" fill="#ff2e4c" stroke="#070910" stroke-width="1.8"/>
+          <circle cx="82" cy="24" r="5.5" fill="#ff2e4c" stroke="#070910" stroke-width="1.8"/>
+          <rect x="6" y="40" width="116" height="44" rx="4" fill="url(#g-cake-box)" stroke="#070910" stroke-width="3"/>
+          <path d="M44,40 C32,64 46,82 30,90" fill="none" stroke="#ff2e4c" stroke-width="4.5" stroke-linecap="round"/>
+        </g>
+      </g>
+
+      <!-- Speech Bubbles (clean placement, zero face overlap!) -->
+      ${speechBubble(264, 102, 102, 38, '284,140 272,162 298,140', twinCry, { fill: '#ff2e4c', textColor: '#ffffff', fontSize: 13.5 })}
+      ${speechBubble(12, 162, 118, 38, '54,200 62,218 72,200', leoSay, { fontSize: 13 })}
+    </svg>`;
+  }
+
+  // =========================================================================
+  // SCENE 4: ENDING 2 — TWIN BUSTED! (Collar-Grab Sibling Chaos!)
+  // =========================================================================
+  function renderTwinBusted(lang) {
+    const isZh = lang === 'zh';
+    const leftCry = isZh ? ['你偷戴我帽子?!'] : ['MY HAT?!'];
+    const rightCry = isZh ? ['嘘!! 惊喜砸了!!'] : ['YOU RUINED IT!!'];
+    const sfxTag = isZh ? '当场抓包!!' : 'BUSTED!!';
+
+    return `
+    <svg class="scene-svg scene-ending-2" viewBox="0 0 390 490" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${isZh ? '结局二：双胞胎当场互怼抓包' : 'Ending 2: Twins caught face to face'}">
+      ${SHARED_DEFS}
+      <rect width="390" height="490" fill="url(#g-drama-burst)"/>
+      <rect width="390" height="490" fill="url(#ht-red)"/>
+
+      <!-- Comic speed-lines -->
+      <g stroke="#090b12" stroke-width="2.4" opacity="0.26">
+        <line x1="195" y1="215" x2="0" y2="10"/>
+        <line x1="195" y1="215" x2="90" y2="0"/>
+        <line x1="195" y1="215" x2="195" y2="0"/>
+        <line x1="195" y1="215" x2="300" y2="0"/>
+        <line x1="195" y1="215" x2="390" y2="20"/>
+        <line x1="195" y1="215" x2="390" y2="165"/>
+        <line x1="195" y1="215" x2="390" y2="335"/>
+        <line x1="195" y1="215" x2="0" y2="155"/>
+        <line x1="195" y1="215" x2="0" y2="325"/>
+      </g>
+
+      <!-- Awkward party balloons behind them -->
+      <g opacity="0.48" stroke="#070910" stroke-width="2">
+        <ellipse cx="184" cy="112" rx="15" ry="19" fill="#38bdf8"/>
+        <ellipse cx="212" cy="118" rx="14" ry="18" fill="#a855f7"/>
+      </g>
+
+      <!-- ==================== LEFT TWIN (BIRTHDAY LEO) GRABBING COLLAR ==================== -->
+      <g class="anim-clash-left" transform="translate(-4, 128)">
+        <!-- Hoodie with collar & drawstrings -->
+        <path d="M12,158 C34,122 114,122 146,154 L164,356 L2,356 Z" fill="url(#g-hoodie)" stroke="#070910" stroke-width="3.6"/>
+        <path d="M84,138 C98,154 114,154 128,142" fill="none" stroke="#111624" stroke-width="4"/>
+        <path d="M104,152 L106,184 M118,150 L122,182" stroke="#e2e8f0" stroke-width="2.6" stroke-linecap="round"/>
+        <!-- Ear -->
+        <circle cx="54" cy="96" r="9" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="2.8"/>
+        <!-- Head -->
+        <path d="M54,66 C54,106 66,132 104,138 C134,132 144,108 144,66 Z" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="3.4"/>
+        <!-- Hair locks under cap -->
+        <path d="M54,66 L64,84 L74,72 L86,82 L98,70 L114,78 L138,70 L142,58 L54,58 Z" fill="#171923"/>
+        <!-- Angry comedic eyes & brow -->
+        <path d="M98,84 L132,94" stroke="#090b12" stroke-width="4" stroke-linecap="round"/>
+        <ellipse cx="116" cy="100" rx="8.5" ry="7.5" fill="#ffffff" stroke="#070910" stroke-width="2.4"/>
+        <circle cx="120" cy="100" r="3.6" fill="#090b12"/>
+        <path d="M134,104 L142,110 L133,113" fill="none" stroke="#8a4f38" stroke-width="2.4" stroke-linecap="round"/>
+        <path d="M96,118 Q118,113 132,123 Q116,135 96,127 Z" fill="#5e1222" stroke="#070910" stroke-width="2.6"/>
+
+        <!-- BRIGHT YELLOW BASEBALL CAP #1 (pointing right!) -->
+        ${baseballCap(98, 60, 1.04, 'right')}
+
+        <!-- Arm & fist grabbing twin's collar -->
+        <path d="M114,174 L204,160 L208,190 L122,206 Z" fill="#253048" stroke="#070910" stroke-width="3.4" stroke-linejoin="round"/>
+        <rect x="194" y="152" width="34" height="36" rx="10" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="3.2"/>
+        <line x1="204" y1="160" x2="204" y2="182" stroke="#070910" stroke-width="2.4"/>
+        <line x1="215" y1="160" x2="215" y2="182" stroke="#070910" stroke-width="2.4"/>
+      </g>
+
+      <!-- ==================== RIGHT TWIN (ELEVATOR BROTHER) CAUGHT RED-HANDED ==================== -->
+      <g class="anim-clash-right" transform="translate(182, 128)">
+        <path d="M44,154 C76,122 156,122 180,158 L198,356 L32,356 Z" fill="url(#g-hoodie-alt)" stroke="#070910" stroke-width="3.6"/>
+        <path d="M74,150 L70,182 M88,152 L86,184" stroke="#e2e8f0" stroke-width="2.6" stroke-linecap="round"/>
+        <!-- Ear -->
+        <circle cx="144" cy="96" r="9" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="2.8"/>
+        <!-- Head -->
+        <path d="M52,66 C52,108 62,132 92,138 C130,132 142,106 142,66 Z" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="3.4"/>
+        <!-- Hair locks -->
+        <path d="M54,70 L78,78 L94,70 L108,82 L120,72 L134,84 L142,66 L142,58 L54,58 Z" fill="#171923"/>
+        <!-- Shocked yelling eyes & mouth -->
+        <path d="M98,84 L64,94" stroke="#090b12" stroke-width="4" stroke-linecap="round"/>
+        <ellipse cx="80" cy="100" rx="8.5" ry="7.5" fill="#ffffff" stroke="#070910" stroke-width="2.4"/>
+        <circle cx="76" cy="100" r="3.6" fill="#090b12"/>
+        <path d="M98,118 Q78,113 64,123 Q80,135 98,127 Z" fill="#5e1222" stroke="#070910" stroke-width="2.6"/>
+        <path d="M132,76 C140,84 140,92 132,94 C124,92 124,84 132,76 Z" fill="#38bdf8" stroke="#070910" stroke-width="2"/>
+
+        <!-- BRIGHT YELLOW BASEBALL CAP #2 (pointing left, brims clashing!) -->
+        ${baseballCap(98, 60, 1.04, 'left')}
+
+        <!-- Pointing finger back! -->
+        <path d="M46,190 L16,186 C8,186 8,198 18,200 L50,206 Z" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="3"/>
+      </g>
+
+      <!-- Comic Clash Star between the two cap brims! -->
+      <polygon points="195,174 205,192 226,190 209,204 216,224 195,211 174,224 181,204 164,190 185,192" fill="#fffdf5" stroke="#070910" stroke-width="3"/>
+
+      <!-- BUSTED Stamp & Speech Bubbles -->
+      <g transform="translate(128, 14) rotate(-2.5)">
+        <rect x="0" y="0" width="134" height="36" rx="6" fill="#FFD400" stroke="#070910" stroke-width="3.2"/>
+        <text x="67" y="25" text-anchor="middle" font-size="17.5" font-weight="900" fill="#090b12" font-family="system-ui, sans-serif">💥 ${esc(sfxTag)}</text>
+      </g>
+      ${speechBubble(14, 66, 152, 44, '74,110 86,132 98,110', leftCry, { fontSize: 13.5 })}
+      ${speechBubble(218, 66, 158, 44, '288,110 300,132 312,110', rightCry, { fill: '#FFD400', fontSize: 13.5 })}
+    </svg>`;
+  }
+
+  // =========================================================================
+  // SCENE 5: ENDING 3 — DOUBLE SURPRISE! (True Ending ✨ Warm Golden Reveal!)
+  // =========================================================================
+  function renderDoubleSurprise(lang) {
+    const isZh = lang === 'zh';
+    const topBanner = isZh ? '✨ 双向偷袭成功！✨' : '✨ DOUBLE SURPRISE! ✨';
+    const leftBubble = isZh ? ['哥，生日快乐！', '早猜到你要偷袭！'] : ['Happy Birthday, bro!', 'Beat you to it!'];
+    const rightBubble = isZh ? ['什么?! 你也买了?!'] : ['WAIT—YOU TOO?!'];
+
+    return `
+    <svg class="scene-svg scene-ending-3" viewBox="0 0 390 490" preserveAspectRatio="xMidYMid meet" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="${isZh ? '真结局：双胞胎互相准备了生日蛋糕' : 'True Ending: Both twins surprised each other with birthday cakes'}">
+      ${SHARED_DEFS}
+      <rect width="390" height="490" fill="url(#g-gold-burst)"/>
+      <rect width="390" height="490" fill="url(#ht-amber)"/>
+
+      <!-- Festive floating confetti & party streamers -->
+      <g class="anim-confetti">
+        <rect x="28" y="62" width="10" height="6" rx="2" fill="#ff2e4c" transform="rotate(24 28 62)"/>
+        <rect x="86" y="48" width="11" height="6" rx="2" fill="#38bdf8" transform="rotate(-18 86 48)"/>
+        <rect x="190" y="54" width="10" height="6" rx="2" fill="#a855f7" transform="rotate(35 190 54)"/>
+        <rect x="296" y="48" width="11" height="6" rx="2" fill="#22c55e" transform="rotate(-28 296 48)"/>
+        <rect x="352" y="76" width="10" height="6" rx="2" fill="#ff2e4c" transform="rotate(42 352 76)"/>
+        <circle cx="56" cy="116" r="4" fill="#fffdf5"/>
+        <circle cx="336" cy="122" r="4.5" fill="#fffdf5"/>
+        <circle cx="195" cy="96" r="5" fill="#fffdf5"/>
+      </g>
+
+      <!-- Cheering friends with party hats glowing warmly behind -->
+      <g opacity="0.34" fill="#542214">
+        <polygon points="184,134 195,108 206,134" fill="#a855f7"/>
+        <circle cx="195" cy="150" r="18"/>
+        <path d="M168,218 C174,182 216,182 222,218 Z"/>
+        <circle cx="152" cy="166" r="15"/>
+        <circle cx="238" cy="166" r="15"/>
+      </g>
+
+      <!-- ==================== LEFT TWIN (DOOR LEO) HOLDING SECOND LIT CAKE! ==================== -->
+      <g transform="translate(8, 128)">
+        <path d="M12,146 C28,116 116,116 138,148 L148,354 L4,354 Z" fill="url(#g-hoodie)" stroke="#070910" stroke-width="3.4"/>
+        <path d="M54,128 L52,158 M96,128 L98,158" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- Ears -->
+        <circle cx="36" cy="86" r="7.5" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="2.6"/>
+        <circle cx="114" cy="86" r="7.5" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="2.6"/>
+        <!-- Laughing face -->
+        <path d="M38,62 C38,98 48,118 75,124 C102,118 112,98 112,62 Z" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="3.2"/>
+        <path d="M39,64 L51,73 L62,65 L75,73 L88,65 L102,72 L111,60 L39,60 Z" fill="#171923"/>
+        <path d="M50,84 Q59,74 68,84" fill="none" stroke="#090b12" stroke-width="3.4" stroke-linecap="round"/>
+        <path d="M84,84 Q93,74 102,84" fill="none" stroke="#090b12" stroke-width="3.4" stroke-linecap="round"/>
+        <ellipse cx="49" cy="94" rx="6" ry="3" fill="#ff6b6b" opacity="0.45"/>
+        <ellipse cx="101" cy="94" rx="6" ry="3" fill="#ff6b6b" opacity="0.45"/>
+        <path d="M57,98 Q75,118 93,98 Z" fill="#ffffff" stroke="#070910" stroke-width="2.6"/>
+        <!-- BRIGHT YELLOW BASEBALL CAP #1 -->
+        ${baseballCap(75, 52, 0.92, 'front')}
+
+        <!-- CAKE #1 WITH GLOWING CANDLES + HANDS HOLDING PLATE! -->
+        <g transform="translate(18, 178)">
+          <ellipse cx="58" cy="52" rx="54" ry="15" fill="#fff7ed" stroke="#070910" stroke-width="2.8"/>
+          <path d="M14,22 L14,50 C14,62 102,62 102,50 L102,22 Z" fill="#ffedd5" stroke="#070910" stroke-width="2.8"/>
+          <ellipse cx="58" cy="22" rx="44" ry="13" fill="#ff758f" stroke="#070910" stroke-width="2.6"/>
+          <rect x="38" y="-4" width="6" height="22" rx="2" fill="#38bdf8" stroke="#070910" stroke-width="1.8"/>
+          <rect x="55" y="-8" width="6" height="26" rx="2" fill="#FFD400" stroke="#070910" stroke-width="1.8"/>
+          <rect x="72" y="-4" width="6" height="22" rx="2" fill="#a855f7" stroke="#070910" stroke-width="1.8"/>
+          <g class="anim-candle-flicker" filter="url(#glow-candle)">
+            <path d="M41,-18 C46,-10 45,-4 41,-3 C37,-4 36,-10 41,-18 Z" fill="#fff066" stroke="#ff7b00" stroke-width="1.4"/>
+            <path d="M58,-22 C63,-14 62,-8 58,-7 C54,-8 53,-14 58,-22 Z" fill="#fff066" stroke="#ff7b00" stroke-width="1.4"/>
+            <path d="M75,-18 C80,-10 79,-4 75,-3 C71,-4 70,-10 75,-18 Z" fill="#fff066" stroke="#ff7b00" stroke-width="1.4"/>
+          </g>
+          <!-- Hands gripping tray edges -->
+          <ellipse cx="8" cy="54" rx="11" ry="8" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="2.6"/>
+          <ellipse cx="108" cy="54" rx="11" ry="8" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="2.6"/>
+        </g>
+      </g>
+
+      <!-- ==================== RIGHT TWIN (ELEVATOR BROTHER) HOLDING DELIVERED CAKE! ==================== -->
+      <g transform="translate(204, 128)">
+        <path d="M32,148 C54,116 142,116 158,146 L168,354 L22,354 Z" fill="url(#g-hoodie-alt)" stroke="#070910" stroke-width="3.4"/>
+        <path d="M74,128 L72,158 M116,128 L118,158" stroke="#e2e8f0" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- Ears -->
+        <circle cx="56" cy="86" r="7.5" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="2.6"/>
+        <circle cx="134" cy="86" r="7.5" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="2.6"/>
+        <!-- Joyfully shocked laughing face -->
+        <path d="M58,62 C58,98 68,118 95,124 C122,118 132,98 132,62 Z" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="3.2"/>
+        <path d="M59,64 L71,73 L82,65 L95,73 L108,65 L122,72 L131,60 L59,60 Z" fill="#171923"/>
+        <ellipse cx="78" cy="84" rx="6.5" ry="6.5" fill="#fff" stroke="#070910" stroke-width="2.2"/>
+        <circle cx="77" cy="84" r="3" fill="#090b12"/>
+        <ellipse cx="112" cy="84" rx="6.5" ry="6.5" fill="#fff" stroke="#070910" stroke-width="2.2"/>
+        <circle cx="111" cy="84" r="3" fill="#090b12"/>
+        <path d="M78,99 Q95,118 112,99 Z" fill="#ffffff" stroke="#070910" stroke-width="2.6"/>
+        <!-- BRIGHT YELLOW BASEBALL CAP #2 -->
+        ${baseballCap(95, 52, 0.92, 'front')}
+
+        <!-- CAKE #2 WITH CANDLES + HANDS HOLDING PLATE -->
+        <g transform="translate(36, 178)">
+          <ellipse cx="58" cy="52" rx="54" ry="15" fill="#fff7ed" stroke="#070910" stroke-width="2.8"/>
+          <path d="M14,22 L14,50 C14,62 102,62 102,50 L102,22 Z" fill="#fef3c7" stroke="#070910" stroke-width="2.8"/>
+          <ellipse cx="58" cy="22" rx="44" ry="13" fill="#ffffff" stroke="#070910" stroke-width="2.6"/>
+          <circle cx="42" cy="20" r="5" fill="#ff2e4c"/>
+          <circle cx="58" cy="17" r="5.5" fill="#ff2e4c"/>
+          <circle cx="74" cy="20" r="5" fill="#ff2e4c"/>
+          <rect x="46" y="-6" width="6" height="22" rx="2" fill="#ff2e4c" stroke="#070910" stroke-width="1.8"/>
+          <rect x="64" y="-6" width="6" height="22" rx="2" fill="#22c55e" stroke="#070910" stroke-width="1.8"/>
+          <g class="anim-candle-flicker" filter="url(#glow-candle)">
+            <path d="M49,-20 C54,-12 53,-6 49,-5 C45,-6 44,-12 49,-20 Z" fill="#fff066" stroke="#ff7b00" stroke-width="1.4"/>
+            <path d="M67,-20 C72,-12 71,-6 67,-5 C63,-6 62,-12 67,-20 Z" fill="#fff066" stroke="#ff7b00" stroke-width="1.4"/>
+          </g>
+          <ellipse cx="8" cy="54" rx="11" ry="8" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="2.6"/>
+          <ellipse cx="108" cy="54" rx="11" ry="8" fill="url(#g-skin-warm)" stroke="#070910" stroke-width="2.6"/>
+        </g>
+      </g>
+
+      <!-- Golden True Ending Header Ribbon -->
+      <g transform="translate(65, 14)">
+        <rect x="0" y="0" width="260" height="34" rx="17" fill="#090b12" stroke="#FFD400" stroke-width="2.8"/>
+        <text x="130" y="22.5" text-anchor="middle" font-size="14" font-weight="900" fill="#FFD400" letter-spacing="0.8" font-family="system-ui, sans-serif">${esc(topBanner)}</text>
+      </g>
+
+      ${speechBubble(12, 62, 180, 50, '78,112 86,134 98,112', leftBubble, { fontSize: 12.5 })}
+      ${speechBubble(208, 68, 168, 42, '288,110 298,132 310,110', rightBubble, { fill: '#FFD400', fontSize: 13 })}
+    </svg>`;
+  }
+
+  // Mini avatar SVG for the top Delivery Order Card
+  function renderOrderAvatar() {
+    return `
+    <svg viewBox="0 0 64 64" width="44" height="44" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect width="64" height="64" rx="12" fill="#182035"/>
+      <circle cx="32" cy="36" r="16" fill="#f2be96" stroke="#080a10" stroke-width="2.6"/>
+      <circle cx="26" cy="37" r="2.2" fill="#080a10"/>
+      <circle cx="38" cy="37" r="2.2" fill="#080a10"/>
+      <path d="M26,44 Q32,49 38,44" fill="none" stroke="#080a10" stroke-width="2.2" stroke-linecap="round"/>
+      <path d="M14,30 C14,14 22,8 32,8 C42,8 50,14 50,30 Z" fill="#FFD400" stroke="#080a10" stroke-width="2.6"/>
+      <circle cx="32" cy="19" r="4.5" fill="#090b12"/>
+      <text x="32" y="21.5" text-anchor="middle" font-size="6.5" font-weight="900" fill="#FFD400" font-family="system-ui, sans-serif">L</text>
+      <path d="M12,29 C24,23 44,23 56,31 C57,34 52,37 46,35 C36,31 24,30 14,33 Z" fill="#d99b00" stroke="#080a10" stroke-width="2.4"/>
+    </svg>`;
+  }
+
+  global.CAKE_SCENES = {
+    opening: renderOpening,
+    mirror_zoom: renderMirrorZoom,
+    ruined_surprise: renderRuinedSurprise,
+    twin_busted: renderTwinBusted,
+    double_surprise: renderDoubleSurprise,
+    avatar: renderOrderAvatar
+  };
+})(window);
+window.addEventListener('DOMContentLoaded', () => window.Dreamyard?.ready(), {once: true});
+</script>
+  <script>
+    (function () {
+      'use strict';
+
+      // ==================== CONSTANTS & WHITELISTS (STRICT #12 SECURITY CONTRACT) ====================
+      const GAME_ID = 'cake';
+      const GAME_VERSION = '0.1.0';
+      const VALID_OUTCOMES = Object.freeze(['ruined_surprise', 'twin_busted', 'double_surprise']);
+      const VALID_TAUNTS = Object.freeze(['p1', 'p2', 'p3']);
+      const OUTCOME_SCORES = Object.freeze({
+        ruined_surprise: 100,
+        twin_busted: 200,
+        double_surprise: 300
+      });
+
+      // ==================== BILINGUAL DICTIONARY (EN DEFAULT + ZH) ====================
+      const I18N = {
+        en: {
+          pageTitle: "Room 807: Don't Hand It Over",
+          brandBadge: 'ROOM 807',
+          progressPill: (n) => `${n}/3 Endings`,
+          orderLabel: 'ORDER NOTE #807',
+          orderCustomer: 'Leo · 🎂 Cake',
+          orderNoteHtml: '"Even if the guy who opens the door is <mark>ME</mark>, <mark>DO NOT</mark> hand me the cake."',
+          captionOpening: '<strong>Same face. Same yellow cap.</strong> Wait—look in the hallway mirror behind you…',
+          captionMirror: '<strong>The guy in the elevator</strong> is frantically signaling "SHHH! Push it here!" while Door-807 reaches out!',
+          captionEnding1: '<strong>DING!!</strong> The elevator opens behind you on 7 friends mid-surprise—and Leo\'s twin brother!',
+          captionEnding2: '<strong>PLOT TWIST!</strong> No ghost, no impostor—just identical twins blowing each other\'s cover!',
+          captionEnding3: '<strong>TRUE ENDING!</strong> Both twins secretly planned a surprise birthday cake for each other!',
+          btnHandOverTitle: 'Hand Over the Cake',
+          btnHandOverSub: 'Smile and pass the box to Door 807',
+          btnMirrorTitle: 'Check the Hallway Mirror',
+          btnMirrorSub: 'Wait—who is in that closing elevator?!',
+          btnYellTitle: 'Yell: "Why are there TWO of you?!"',
+          btnYellSub: 'Call out the double-cap mystery right now',
+          btnWheelTitle: 'Wheel Cart to the Elevator',
+          btnWheelSub: 'Play it cool, check receipt & roll back',
+          triedBadge: '✓ Tried',
+          endings: {
+            ruined_surprise: {
+              short: 'Party Crasher',
+              slot: '💥 Crasher',
+              badge: (n) => `${n}/3 Endings · Party Crasher 💥`,
+              desc: 'Door-Leo unties the ribbon right as the elevator DINGS open—freezing 7 friends with a "SURPRISE LEO!" banner and his twin brother who wrote the note to intercept you!'
+            },
+            twin_busted: {
+              short: 'Twin Busted',
+              slot: '👀 Busted',
+              badge: (n) => `${n}/3 Endings · Twin Busted 👀`,
+              desc: 'Birthday-Leo lunges out and grabs his twin brother by the collar—two yellow caps nose-to-nose! Your creepy thriller instantly melts into peak sibling drama.'
+            },
+            double_surprise: {
+              short: 'Double Surprise ✨',
+              slot: '✨ True End',
+              badge: (n) => `${n}/3 Endings · Double Surprise ✨`,
+              desc: 'You smoothly roll the cake to the twin in the elevator. When they burst into Room 807, Door-Leo is holding a lit cake too: "Happy Birthday, bro!" Twin ambush—both ways!'
+            }
+          },
+          lockedSlot: '🔒 ???',
+          scoreLabel: (s) => `Score ${s}`,
+          rewindBtn: (n) => (n < 3 ? '↺ Rewind to Choice (Try Another Path)' : '↺ Play Again'),
+          challengeBtn: '⚡ Challenge Friend',
+          nextGameBtn: '▶ Next Game',
+          taunts: {
+            p1: 'Bet you hand over the cake in 3 seconds.',
+            p2: 'I spotted the mirror clue. Can you survive Room 807?',
+            p3: "There's a hidden 3rd ending in Room 807. Try to find it."
+          },
+          challengeBanner: (tauntText) => `Friend challenge: "${tauntText}" Finish to compare endings!`,
+          compareFriend: 'Friend got:',
+          compareYou: 'You got:',
+          verdictSame: 'Same instinct! Great minds (or chaotic twins) think alike.',
+          verdictBeat: 'You outplayed your friend and unlocked a rarer ending!',
+          verdictLost: 'Your friend pulled a smoother move—rewind and beat them!',
+          drawerTitle: 'Challenge a Friend',
+          tauntSectionLabel: '1. Pick a teaser line (safe preset):',
+          ideaLabel: "2. Optional: Got a smarter trick to test who's real without ruining it?",
+          ideaPlaceholder: 'e.g., Ask for the last 4 digits of the phone… (max 80 chars)',
+          ideaPrivacyNote: 'Sent anonymously to designers — never put in share URL.',
+          copyLinkBtn: '📋 Copy Safe Link',
+          genCardBtn: '🖼️ Challenge Card',
+          downloadCard: '⬇ Save PNG Card',
+          toastCopied: 'Challenge link copied!',
+          toastCopiedAndIdea: 'Link copied & your trick sent!',
+          toastCardReady: 'Challenge card ready!',
+          toastCardAndIdea: 'Card ready & your trick sent!',
+          cardHeader: 'ROOM 807 · DON\'T HAND IT OVER',
+          cardHook: '"Even if it\'s ME at the door, DO NOT hand me the cake."',
+          cardMyResult: (n) => `I UNLOCKED ${n}/3 ENDINGS`,
+          cardMystery: 'SPOILER SHIELD ON · PLAY TO REVEAL MY CHOICE',
+          cardFooter: 'CAN YOU BEAT MY FIRST MOVE?'
+        },
+        zh: {
+          pageTitle: '别送到我家 · Room 807',
+          brandBadge: '807 房',
+          progressPill: (n) => `已解锁 ${n}/3 结局`,
+          orderLabel: '807 诡异备注',
+          orderCustomer: 'Leo · 🎂 生日蛋糕',
+          orderNoteHtml: '「就算开门的是<mark>我本人</mark>，也<mark>千万别</mark>把蛋糕给我。」',
+          captionOpening: '<strong>同一张脸、同一顶亮黄帽。</strong>等等——快看你背后走廊的穿衣镜……',
+          captionMirror: '<strong>镜中电梯缝里那个人</strong>正疯狂比「嘘！推过来！」，而门口的人已经伸手来拿盒子！',
+          captionEnding1: '<strong>叮——！！</strong>身后电梯门大开，7个举着横幅的亲友和双胞胎哥哥当场石化！',
+          captionEnding2: '<strong>悬疑秒破功！</strong>不是撞鬼也不是冒充——是双胞胎兄弟互拆惊喜现场！',
+          captionEnding3: '<strong>✨ 真结局达成！</strong>双胞胎兄弟居然互相给对方准备了生日惊喜蛋糕！',
+          btnHandOverTitle: '直接把蛋糕递给他',
+          btnHandOverSub: '按门牌 807 正常交单走人',
+          btnMirrorTitle: '先盯住走廊镜子',
+          btnMirrorSub: '等等——电梯缝里那顶黄帽是谁？！',
+          btnYellTitle: '当场喊破：「怎么有两个你？！」',
+          btnYellSub: '直接揭穿两顶黄帽的诡异场面',
+          btnWheelTitle: '假装看单，把餐车推向电梯',
+          btnWheelSub: '不动声色配合电梯里的那个人',
+          triedBadge: '✓ 已试过',
+          endings: {
+            ruined_surprise: {
+              short: '惊喜破坏王',
+              slot: '💥 拆穿惊喜',
+              badge: (n) => `${n}/3 结局 · 惊喜破坏王 💥`,
+              desc: '门口寿星弟弟刚解开丝带，身后「叮！」电梯门大开——7个举着「SURPRISE LEO!」横幅的亲友和戴同款黄帽的双胞胎哥哥集体急刹车僵在原地！原来备注是哥哥下的单！'
+            },
+            twin_busted: {
+              short: '双胞胎抓包',
+              slot: '👀 当场抓包',
+              badge: (n) => `${n}/3 结局 · 双胞胎抓包 👀`,
+              desc: '门口的寿星弟弟猛地探头，一把揪住从电梯溜出来的双胞胎哥哥衣领——两顶亮黄帽大眼瞪小眼，恐怖悬疑瞬间破功成亲兄弟互怼抓马现场！'
+            },
+            double_surprise: {
+              short: '双向惊喜 ✨',
+              slot: '✨ 真结局',
+              badge: (n) => `${n}/3 结局 · 双向惊喜 ✨`,
+              desc: '你不动声色把蛋糕推进电梯交给哥哥；哥哥带亲友悄悄推开 807 大门——结果门后弟弟手里也端着插满蜡烛的蛋糕：「哥，生日快乐！」双胞胎双向偷袭成功！'
+            }
+          },
+          lockedSlot: '🔒 未解锁',
+          scoreLabel: (s) => `得分 ${s}`,
+          rewindBtn: (n) => (n < 3 ? '↺ 倒回岔路试另一招' : '↺ 再玩一次'),
+          challengeBtn: '⚡ 考考朋友',
+          nextGameBtn: '▶ 换另一款',
+          taunts: {
+            p1: '赌你3秒内就会把蛋糕交出去。',
+            p2: '我一眼看穿了走廊镜子里的破绽，你行吗？',
+            p3: '807房藏着一个神反转真结局，看你找得到吗。'
+          },
+          challengeBanner: (tauntText) => `好友挑战：「${tauntText}」完局后揭晓双方结局！`,
+          compareFriend: '好友结局：',
+          compareYou: '你的结局：',
+          verdictSame: '默契拉满！你俩作出了完全一样的选择！',
+          verdictBeat: '你比好友更机智，打出了更稀有的反转结局！',
+          verdictLost: '好友这一招比你更稳——快倒回再试另一条线！',
+          drawerTitle: '考考朋友',
+          tauntSectionLabel: '1. 选一条挑衅气泡（安全预设）：',
+          ideaLabel: '2. 选填：不靠这两个按钮，换作你当场怎么试出真假？（限80字）',
+          ideaPlaceholder: '比如：大声问手机尾号 / 假装念错寿星名字……（限80字）',
+          ideaPrivacyNote: '仅匿名上报给作者看脑洞，绝不拼进分享链接。',
+          copyLinkBtn: '📋 复制安全链接',
+          genCardBtn: '🖼️ 生成战绩图',
+          downloadCard: '⬇ 保存挑战海报 PNG',
+          toastCopied: '安全挑战链接已复制！',
+          toastCopiedAndIdea: '链接已复制，你的验人狠招已匿名送达！',
+          toastCardReady: '战绩挑战图已生成！',
+          toastCardAndIdea: '战绩图已生成，你的验人狠招已匿名送达！',
+          cardHeader: '别送到我家 · ROOM 807',
+          cardHook: '「就算开门的是我本人，也千万别把蛋糕给我。」',
+          cardMyResult: (n) => `我已解锁 ${n}/3 个反转结局`,
+          cardMystery: '已开启防剧透遮罩 · 玩完一局揭晓我的选择',
+          cardFooter: '换作你，第一眼会怎么选？'
+        }
+      };
+
+      // ==================== URL PARAMETER SANITIZATION (ZERO FREE-TEXT REFLECTION) ====================
+      const urlParams = new URLSearchParams('lang=zh');
+      const rawLang = (urlParams.get('lang') || '').toLowerCase();
+      let lang = rawLang === 'zh' ? 'zh' : 'en';
+
+      const rawTicket = urlParams.get('c') || '';
+      const inboundTicket = /^[a-zA-Z0-9_-]{4,24}$/.test(rawTicket) ? rawTicket : null;
+
+      const rawTaunt = urlParams.get('m') || '';
+      const inboundTaunt = VALID_TAUNTS.includes(rawTaunt) ? rawTaunt : 'p1';
+
+      const rawOutcome = urlParams.get('r') || '';
+      const inboundOutcome = VALID_OUTCOMES.includes(rawOutcome) ? rawOutcome : null;
+
+      // ==================== GAME STATE ====================
+      let phase = 'ready'; // strictly 'ready' | 'playing' | 'won' | 'lost'
+      let scene = 'opening'; // 'opening' | 'mirror_zoom' | 'ruined_surprise' | 'twin_busted' | 'double_surprise'
+      let roundId = 1;
+      let actions = 0;
+      let score = 0;
+      let outcome = null;
+      let roundStartTs = 0;
+      let prevFirstChoice = null;
+      let prevOutcome = null;
+      let busyTransition = false;
+      let muted = false;
+      let selectedTaunt = 'p1';
+      let lastSubmittedIdeaKey = '';
+      let activeOutTicket = null;
+
+      const unlockedEndings = new Set();
+      const triedChoices = new Set();
+      const isEmbedded = window.parent && window.parent !== window;
+
+      // ==================== TELEMETRY & PARENT BRIDGE ====================
+      function sendBeaconOptional(envelope) {
+        try {
+          const ep = typeof window.__DREAMYARD_BEACON_URL === 'string' ? window.__DREAMYARD_BEACON_URL : '';
+          if (!ep || !navigator.sendBeacon) return;
+          const blob = new Blob([JSON.stringify(envelope)], { type: 'text/plain;charset=UTF-8' });
+          navigator.sendBeacon(ep, blob);
+        } catch (_) {
+          // Never throw in offline/sandboxed mode
+        }
+      }
+
+      function emitEvent(eventName, data) {
+        const extra = data && typeof data === 'object' ? data : {};
+        const msg = Object.assign({}, extra, {
+          source: 'dreamyard-game',
+          gameId: GAME_ID,
+          version: GAME_VERSION,
+          event: eventName,
+          roundId: roundId,
+          lang: lang,
+          ts: Date.now(),
+          payload: Object.assign({ lang: lang, endingsUnlockedCount: unlockedEndings.size }, extra)
+        });
+        if (eventName === 'request_switch') window.Dreamyard?.exit();
+        sendBeaconOptional(msg);
+      }
+
+      // Required state inspector for Dreamyard shell & Playwright smoke verification
+      window.__dreamyardState = function () {
+        return {
+          gameId: GAME_ID,
+          version: GAME_VERSION,
+          phase: phase,
+          roundId: roundId,
+          actions: actions,
+          score: score,
+          outcome: outcome,
+          endingsUnlockedCount: unlockedEndings.size,
+          lang: lang
+        };
+      };
+
+      // ==================== WEB AUDIO SYNTH (ZERO EXTERNAL AUDIO FILES) ====================
+      let audioCtx = null;
+
+      function ensureAudio() {
+        if (muted) return null;
+        try {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return null;
+          if (!audioCtx) audioCtx = new Ctx();
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          return audioCtx;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function playTone(freq, startOffset, duration, type, gainVal, endFreq) {
+        const ctx = ensureAudio();
+        if (!ctx) return;
+        const now = ctx.currentTime + startOffset;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+        if (endFreq) osc.frequency.exponentialRampToValueAtTime(endFreq, now + duration);
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(gainVal || 0.14, now + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.03);
+      }
+
+      function playSfx(kind) {
+        if (muted) return;
+        if (kind === 'heartbeat') {
+          playTone(72, 0, 0.14, 'sine', 0.24, 42);
+          playTone(64, 0.18, 0.16, 'sine', 0.2, 38);
+          playTone(440, 0.05, 0.22, 'triangle', 0.05, 620);
+        } else if (kind === 'ding') {
+          // Iconic hotel/apartment elevator brass bell
+          playTone(1046.5, 0, 0.72, 'sine', 0.18);
+          playTone(2793.8, 0, 0.42, 'sine', 0.07);
+        } else if (kind === 'ruined') {
+          playSfx('ding');
+          // Comic freeze record-drop stinger
+          playTone(330, 0.26, 0.18, 'sawtooth', 0.07, 175);
+          playTone(233, 0.44, 0.3, 'triangle', 0.09, 146);
+        } else if (kind === 'busted') {
+          // Punchy comic confrontation slam
+          playTone(130, 0, 0.18, 'sawtooth', 0.16, 52);
+          playTone(523.25, 0.08, 0.14, 'square', 0.06);
+          playTone(698.46, 0.2, 0.24, 'square', 0.07);
+        } else if (kind === 'celebrate') {
+          // Warm sparkling major-9th celebration arpeggio
+          [523.25, 659.25, 783.99, 987.77, 1174.66].forEach((f, idx) => {
+            playTone(f, idx * 0.075, 0.42, 'triangle', 0.11);
+          });
+        } else if (kind === 'rewind') {
+          playTone(260, 0, 0.16, 'triangle', 0.1, 780);
+        } else if (kind === 'tap') {
+          playTone(520, 0, 0.06, 'sine', 0.06, 680);
+        }
+      }
+
+      // ==================== DOM REFERENCES ====================
+      const elBrandBadge = document.getElementById('brandBadge');
+      const elProgressPill = document.getElementById('progressPill');
+      const elMuteBtn = document.getElementById('muteBtn');
+      const elLangToggle = document.getElementById('langToggle');
+      const elChallengeBanner = document.getElementById('challengeBanner');
+      const elChallengeBannerText = document.getElementById('challengeBannerText');
+      const elOrderAvatar = document.getElementById('orderAvatar');
+      const elOrderLabel = document.getElementById('orderLabel');
+      const elOrderCustomer = document.getElementById('orderCustomer');
+      const elOrderNoteText = document.getElementById('orderNoteText');
+      const elStageCamera = document.getElementById('stageCamera');
+      const elStageFlash = document.getElementById('stageFlash');
+      const elStageCaption = document.getElementById('stageCaption');
+      const elDock = document.getElementById('dock');
+      const elDrawerBackdrop = document.getElementById('drawerBackdrop');
+      const elDrawerTitle = document.getElementById('drawerTitle');
+      const elDrawerClose = document.getElementById('drawerClose');
+      const elTauntSectionLabel = document.getElementById('tauntSectionLabel');
+      const elTauntList = document.getElementById('tauntList');
+      const elIdeaLabel = document.getElementById('ideaLabel');
+      const elIdeaInput = document.getElementById('ideaInput');
+      const elIdeaPrivacyNote = document.getElementById('ideaPrivacyNote');
+      const elIdeaCounter = document.getElementById('ideaCounter');
+      const elCopyLinkBtn = document.getElementById('copyLinkBtn');
+      const elGenCardBtn = document.getElementById('genCardBtn');
+      const elCardPreviewWrap = document.getElementById('cardPreviewWrap');
+      const elCardPreviewImg = document.getElementById('cardPreviewImg');
+      const elDownloadCardLink = document.getElementById('downloadCardLink');
+      const elToast = document.getElementById('toast');
+
+      let toastTimer = null;
+      function showToast(msg) {
+        elToast.textContent = msg;
+        elToast.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => elToast.classList.remove('show'), 2200);
+      }
+
+      function flashStage() {
+        elStageFlash.classList.add('on');
+        setTimeout(() => elStageFlash.classList.remove('on'), 130);
+      }
+
+      function shakeStage() {
+        elStageCamera.classList.remove('impact-shake');
+        void elStageCamera.offsetWidth;
+        elStageCamera.classList.add('impact-shake');
+      }
+
+      // ==================== RENDERING ====================
+      function renderChrome() {
+        const t = I18N[lang];
+        document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en';
+        document.title = t.pageTitle;
+        elBrandBadge.textContent = t.brandBadge;
+        elProgressPill.textContent = t.progressPill(unlockedEndings.size);
+        elOrderLabel.textContent = t.orderLabel;
+        elOrderCustomer.textContent = t.orderCustomer;
+        elOrderNoteText.innerHTML = t.orderNoteHtml;
+
+        elLangToggle.querySelectorAll('.lang-opt').forEach((node) => {
+          node.classList.toggle('active', node.dataset.lang === lang);
+        });
+
+        // Show suspense challenge strip ONLY when inbound ticket exists and round is not finished yet
+        if (inboundTicket && (phase === 'ready' || phase === 'playing')) {
+          elChallengeBannerText.textContent = t.challengeBanner(t.taunts[inboundTaunt]);
+          elChallengeBanner.classList.add('visible');
+        } else {
+          elChallengeBanner.classList.remove('visible');
+        }
+      }
+
+      function renderScene() {
+        const t = I18N[lang];
+        const scenes = window.CAKE_SCENES;
+        elStageCamera.classList.remove('zoom-mirror');
+        if (scene === 'opening') {
+          elStageCamera.innerHTML = scenes.opening(lang);
+          elStageCaption.innerHTML = t.captionOpening;
+        } else if (scene === 'mirror_zoom') {
+          elStageCamera.innerHTML = scenes.mirror_zoom(lang);
+          elStageCaption.innerHTML = t.captionMirror;
+        } else if (scene === 'ruined_surprise') {
+          elStageCamera.innerHTML = scenes.ruined_surprise(lang);
+          elStageCaption.innerHTML = t.captionEnding1;
+        } else if (scene === 'twin_busted') {
+          elStageCamera.innerHTML = scenes.twin_busted(lang);
+          elStageCaption.innerHTML = t.captionEnding2;
+        } else if (scene === 'double_surprise') {
+          elStageCamera.innerHTML = scenes.double_surprise(lang);
+          elStageCaption.innerHTML = t.captionEnding3;
+        }
+      }
+
+      function renderDock() {
+        const t = I18N[lang];
+        if (scene === 'opening') {
+          elDock.innerHTML = `
+            <button class="choice-btn primary" type="button" data-action="hand_over">
+              <span class="choice-left">
+                <span class="choice-icon" aria-hidden="true">🎂</span>
+                <span class="choice-text">
+                  <span class="choice-title">${t.btnHandOverTitle}</span>
+                  <span class="choice-sub">${t.btnHandOverSub}</span>
+                </span>
+              </span>
+              ${triedChoices.has('hand_over') ? `<span class="tried-badge">${t.triedBadge}</span>` : ''}
+            </button>
+            <button class="choice-btn secondary" type="button" data-action="check_mirror">
+              <span class="choice-left">
+                <span class="choice-icon" aria-hidden="true">🪞</span>
+                <span class="choice-text">
+                  <span class="choice-title">${t.btnMirrorTitle}</span>
+                  <span class="choice-sub">${t.btnMirrorSub}</span>
+                </span>
+              </span>
+              ${triedChoices.has('check_mirror') ? `<span class="tried-badge">${t.triedBadge}</span>` : ''}
+            </button>
+          `;
+        } else if (scene === 'mirror_zoom') {
+          elDock.innerHTML = `
+            <button class="choice-btn danger" type="button" data-action="yell_two">
+              <span class="choice-left">
+                <span class="choice-icon" aria-hidden="true">📢</span>
+                <span class="choice-text">
+                  <span class="choice-title">${t.btnYellTitle}</span>
+                  <span class="choice-sub">${t.btnYellSub}</span>
+                </span>
+              </span>
+              ${triedChoices.has('yell_two') ? `<span class="tried-badge">${t.triedBadge}</span>` : ''}
+            </button>
+            <button class="choice-btn primary" type="button" data-action="wheel_elevator">
+              <span class="choice-left">
+                <span class="choice-icon" aria-hidden="true">🛒</span>
+                <span class="choice-text">
+                  <span class="choice-title">${t.btnWheelTitle}</span>
+                  <span class="choice-sub">${t.btnWheelSub}</span>
+                </span>
+              </span>
+              ${triedChoices.has('wheel_elevator') ? `<span class="tried-badge">${t.triedBadge}</span>` : ''}
+            </button>
+          `;
+        } else if (outcome && VALID_OUTCOMES.includes(outcome)) {
+          const info = t.endings[outcome];
+          const unlockedCount = unlockedEndings.size;
+
+          // Challenge comparison box (strictly whitelisted enum lookup!)
+          let compareHtml = '';
+          if (inboundTicket && inboundOutcome && VALID_OUTCOMES.includes(inboundOutcome)) {
+            const friendInfo = t.endings[inboundOutcome];
+            const myScore = OUTCOME_SCORES[outcome];
+            const friendScore = OUTCOME_SCORES[inboundOutcome];
+            const verdict =
+              outcome === inboundOutcome
+                ? t.verdictSame
+                : myScore > friendScore
+                  ? t.verdictBeat
+                  : t.verdictLost;
+            compareHtml = `
+              <div class="compare-box">
+                <div class="compare-row">
+                  <span>${t.compareFriend} ${friendInfo.short}</span>
+                  <span>${t.compareYou} ${info.short}</span>
+                </div>
+                <div class="compare-verdict">⚡ ${verdict}</div>
+              </div>
+            `;
+          }
+
+          const slotsHtml = VALID_OUTCOMES.map((key) => {
+            const isUnlocked = unlockedEndings.has(key);
+            const isCurr = key === outcome;
+            const label = isUnlocked ? t.endings[key].slot : t.lockedSlot;
+            return `<div class="ending-slot ${isUnlocked ? 'unlocked' : ''} ${isCurr ? 'current' : ''}">${label}</div>`;
+          }).join('');
+
+          elDock.innerHTML = `
+            <div class="ending-card">
+              <div class="ending-header">
+                <span class="ending-badge ${outcome}">${info.badge(unlockedCount)}</span>
+                <span class="ending-score">${t.scoreLabel(score)}</span>
+              </div>
+              <p class="ending-desc">${info.desc}</p>
+              ${compareHtml}
+              <div class="endings-strip">${slotsHtml}</div>
+              <div class="ending-actions">
+                <button class="act-btn rewind" type="button" data-action="rewind">${t.rewindBtn(unlockedCount)}</button>
+                <div class="ending-sub-row ${isEmbedded ? '' : 'single'}">
+                  <button class="act-btn challenge" type="button" data-action="open_challenge">${t.challengeBtn}</button>
+                  ${isEmbedded ? `<button class="act-btn next-game" type="button" data-action="next_game">${t.nextGameBtn}</button>` : ''}
+                </div>
+              </div>
+            </div>
+          `;
+        }
+      }
+
+      function renderDrawer() {
+        const t = I18N[lang];
+        elDrawerTitle.textContent = t.drawerTitle;
+        elTauntSectionLabel.textContent = t.tauntSectionLabel;
+        elIdeaLabel.textContent = t.ideaLabel;
+        elIdeaInput.placeholder = t.ideaPlaceholder;
+        elIdeaPrivacyNote.textContent = t.ideaPrivacyNote;
+        elCopyLinkBtn.textContent = t.copyLinkBtn;
+        elGenCardBtn.textContent = t.genCardBtn;
+        elDownloadCardLink.textContent = t.downloadCard;
+        elIdeaCounter.textContent = `${elIdeaInput.value.length}/80`;
+
+        elTauntList.innerHTML = VALID_TAUNTS.map((id) => {
+          const sel = id === selectedTaunt ? 'selected' : '';
+          return `
+            <button type="button" class="taunt-opt ${sel}" data-taunt="${id}">
+              <span class="taunt-radio" aria-hidden="true"></span>
+              <span>${t.taunts[id]}</span>
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderAll() {
+        renderChrome();
+        renderScene();
+        renderDock();
+        if (elDrawerBackdrop.classList.contains('open')) {
+          renderDrawer();
+        }
+      }
+
+      // ==================== STATE MACHINE TRANSITIONS ====================
+      function finishRound(targetOutcome) {
+        outcome = targetOutcome;
+        scene = targetOutcome;
+        score = OUTCOME_SCORES[targetOutcome];gameRound?.score(score);
+        phase = targetOutcome === 'ruined_surprise' ? 'lost' : 'won';
+        unlockedEndings.add(targetOutcome);
+        activeOutTicket = null;
+        lastSubmittedIdeaKey = '';
+
+        const durationMs = roundStartTs ? Math.max(1, Date.now() - roundStartTs) : 0;
+        const branchChanged = prevOutcome !== null && prevOutcome !== targetOutcome;
+        prevOutcome = targetOutcome;
+
+        renderAll();
+        emitEvent('round_end', {
+          outcome: targetOutcome,
+          score: score,
+          phase: phase,
+          actions: actions,
+          durationMs: durationMs,
+          endingsUnlockedCount: unlockedEndings.size,
+          branchChanged: branchChanged,
+          inbound_c: inboundTicket || undefined
+        });
+      }
+
+      function handleChoice(actionId) {
+        if (busyTransition) return;
+        ensureAudio();
+
+        if (scene === 'opening' && (actionId === 'hand_over' || actionId === 'check_mirror')) {
+          triedChoices.add(actionId);
+          const branchChanged = prevFirstChoice !== null && prevFirstChoice !== actionId;
+          prevFirstChoice = actionId;gameRound?.start();
+
+          // FIRST EFFECTIVE ACTION -> transition ready -> playing & emit effective_start immediately!
+          phase = 'playing';
+          actions = 1;
+          roundStartTs = Date.now();
+          emitEvent('effective_start', {
+            choice: actionId,
+            branchChanged: branchChanged,
+            inbound_c: inboundTicket || undefined
+          });
+
+          if (actionId === 'hand_over') {
+            busyTransition = true;
+            playSfx('ruined');
+            shakeStage();
+            flashStage();
+            setTimeout(() => {
+              busyTransition = false;
+              finishRound('ruined_surprise');
+            }, 460);
+          } else {
+            // Dramatic CSS whip-zoom right into the hallway mirror!
+            busyTransition = true;
+            playSfx('heartbeat');
+            elStageCamera.classList.add('zoom-mirror');
+            setTimeout(() => {
+              flashStage();
+              scene = 'mirror_zoom';
+              busyTransition = false;
+              renderAll();
+            }, 340);
+          }
+          return;
+        }
+
+        if (scene === 'mirror_zoom' && (actionId === 'yell_two' || actionId === 'wheel_elevator')) {
+          triedChoices.add(actionId);
+          actions += 1;
+          busyTransition = true;
+          if (actionId === 'yell_two') {
+            playSfx('busted');
+            shakeStage();
+            flashStage();
+            setTimeout(() => {
+              busyTransition = false;
+              finishRound('twin_busted');
+            }, 280);
+          } else {
+            playSfx('celebrate');
+            flashStage();
+            setTimeout(() => {
+              busyTransition = false;
+              finishRound('double_surprise');
+            }, 280);
+          }
+        }
+      }
+
+      function handleRewind() {
+        if (busyTransition) return;
+        playSfx('rewind');
+        const oldOutcome = outcome;gameRound?.reset();
+        roundId += 1;
+        phase = 'ready';
+        scene = 'opening';
+        actions = 0;
+        outcome = null;
+        score = 0;
+        roundStartTs = 0;
+        closeDrawer();
+        renderAll();
+        emitEvent('replay', {
+          prevOutcome: oldOutcome,
+          endingsUnlockedCount: unlockedEndings.size
+        });
+      }
+
+      // ==================== CHALLENGE LINK + IDEA SUBMIT + LOCAL CANVAS CARD ====================
+      function makeTicket() {
+        if (!activeOutTicket) {
+          const rand = Math.random().toString(36).slice(2, 8);
+          const ts = Date.now().toString(36).slice(-4);
+          activeOutTicket = 'c807_' + ts + rand;
+        }
+        return activeOutTicket;
+      }
+
+      function buildSafeChallengeUrl(ticket) {
+        // STRICT #12 SECURITY RULE: ONLY whitelisted enums + ticket. NEVER include user custom text or anon_id!
+        const base = window.location.href.split('?')[0].split('#')[0];
+        const safeOutcome = VALID_OUTCOMES.includes(outcome) ? outcome : 'ruined_surprise';
+        const safeTaunt = VALID_TAUNTS.includes(selectedTaunt) ? selectedTaunt : 'p1';
+        const params = new URLSearchParams();
+        params.set('lang', lang);
+        params.set('c', ticket);
+        params.set('m', safeTaunt);
+        params.set('r', safeOutcome);
+        return `${base}?${params.toString()}`;
+      }
+
+      function flushIdeaIfPresent(ticket) {
+        const raw = (elIdeaInput.value || '').trim().slice(0, 80);
+        if (!raw) return false;
+        const key = `${roundId}:${raw}`;
+        if (key === lastSubmittedIdeaKey) return true;
+        lastSubmittedIdeaKey = key;
+        emitEvent('idea_submit', {
+          text: raw,
+          outcome: outcome,
+          m: selectedTaunt,
+          out_c: ticket
+        });
+        return true;
+      }
+
+      function copyTextSafe(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+        }
+        return Promise.resolve(fallbackCopy(text));
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+
+      function wrapCanvasText(ctx, text, maxWidth) {
+        const chars = Array.from(text);
+        const lines = [];
+        let line = '';
+        for (let i = 0; i < chars.length; i++) {
+          const test = line + chars[i];
+          if (ctx.measureText(test).width > maxWidth && line.length > 0) {
+            // Try breaking on space for English
+            const lastSpace = line.lastIndexOf(' ');
+            if (lastSpace > 4 && chars[i] !== ' ') {
+              lines.push(line.slice(0, lastSpace));
+              line = line.slice(lastSpace + 1) + chars[i];
+            } else {
+              lines.push(line);
+              line = chars[i];
+            }
+          } else {
+            line = test;
+          }
+        }
+        if (line) lines.push(line);
+        return lines;
+      }
+
+      function generateChallengeCardPng(ticket) {
+        const t = I18N[lang];
+        const canvas = document.createElement('canvas');
+        canvas.width = 780;
+        canvas.height = 1040;
+        const ctx = canvas.getContext('2d');
+
+        // Noir comic background
+        const bgGrad = ctx.createLinearGradient(0, 0, 0, 1040);
+        bgGrad.addColorStop(0, '#0b0f1f');
+        bgGrad.addColorStop(0.55, '#151c33');
+        bgGrad.addColorStop(1, '#080a12');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, 780, 1040);
+
+        // Subtle comic halftone dots
+        ctx.fillStyle = 'rgba(255, 212, 0, 0.06)';
+        for (let y = 24; y < 1020; y += 26) {
+          for (let x = 24; x < 760; x += 26) {
+            ctx.beginPath();
+            ctx.arc(x, y, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Outer comic border
+        ctx.strokeStyle = '#FFD400';
+        ctx.lineWidth = 10;
+        ctx.strokeRect(24, 24, 732, 992);
+
+        // Top crimson header strip
+        ctx.fillStyle = '#ff2e4c';
+        ctx.fillRect(48, 54, 684, 72);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = '900 30px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(t.cardHeader, 390, 101);
+
+        // Iconic Twin Yellow Caps Vector Motif in center
+        function drawMiniCap(cx, cy, scale, flip) {
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(flip ? -scale : scale, scale);
+          // Crown
+          ctx.fillStyle = '#FFD400';
+          ctx.strokeStyle = '#070910';
+          ctx.lineWidth = 7;
+          ctx.beginPath();
+          ctx.moveTo(-70, 20);
+          ctx.bezierCurveTo(-72, -52, -32, -84, 0, -84);
+          ctx.bezierCurveTo(36, -84, 72, -52, 70, 20);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Brim
+          ctx.fillStyle = '#d99b00';
+          ctx.beginPath();
+          ctx.moveTo(-78, 18);
+          ctx.bezierCurveTo(-30, -2, 42, -2, 92, 24);
+          ctx.bezierCurveTo(96, 36, 82, 46, 62, 42);
+          ctx.bezierCurveTo(22, 30, -24, 30, -70, 38);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          // Emblem L (always upright, never mirrored!)
+          ctx.fillStyle = '#090b12';
+          ctx.beginPath();
+          ctx.arc(0, -28, 19, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.save();
+          if (flip) ctx.scale(-1, 1);
+          ctx.fillStyle = '#FFD400';
+          ctx.font = '900 24px system-ui, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('L', 0, -19);
+          ctx.restore();
+          ctx.restore();
+        }
+
+        // Glow behind caps
+        const glow = ctx.createRadialGradient(390, 290, 20, 390, 290, 230);
+        glow.addColorStop(0, 'rgba(255, 212, 0, 0.34)');
+        glow.addColorStop(1, 'rgba(255, 212, 0, 0)');
+        ctx.fillStyle = glow;
+        ctx.fillRect(100, 140, 580, 300);
+
+        drawMiniCap(260, 295, 1.08, false);
+        drawMiniCap(520, 295, 1.08, true);
+
+        // VS / Mirror divider line
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 4;
+        ctx.setLineDash([12, 8]);
+        ctx.beginPath();
+        ctx.moveTo(390, 180);
+        ctx.lineTo(390, 395);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Order Hook Quote Box
+        ctx.fillStyle = '#1c101b';
+        ctx.strokeStyle = '#ff2e4c';
+        ctx.lineWidth = 5;
+        ctx.fillRect(54, 430, 672, 136);
+        ctx.strokeRect(54, 430, 672, 136);
+
+        ctx.fillStyle = '#fff5f6';
+        ctx.font = '900 30px system-ui, -apple-system, sans-serif';
+        ctx.textAlign = 'center';
+        const hookLines = wrapCanvasText(ctx, t.cardHook, 620);
+        hookLines.forEach((ln, i) => {
+          ctx.fillText(ln, 390, 488 + i * 42);
+        });
+
+        // Unlocked Progress + Spoiler Shield
+        ctx.fillStyle = '#FFD400';
+        ctx.font = '900 36px system-ui, -apple-system, sans-serif';
+        ctx.fillText(t.cardMyResult(unlockedEndings.size), 390, 646);
+
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = '800 20px system-ui, -apple-system, sans-serif';
+        ctx.fillText(t.cardMystery, 390, 686);
+
+        // Preset Taunt Bubble (NEVER custom user text)
+        ctx.fillStyle = '#fffdf5';
+        ctx.strokeStyle = '#070910';
+        ctx.lineWidth = 6;
+        ctx.fillRect(66, 730, 648, 128);
+        ctx.strokeRect(66, 730, 648, 128);
+
+        ctx.fillStyle = '#090b12';
+        ctx.font = '900 28px system-ui, -apple-system, sans-serif';
+        const tauntLines = wrapCanvasText(ctx, `"${t.taunts[selectedTaunt]}"`, 590);
+        tauntLines.forEach((ln, i) => {
+          ctx.fillText(ln, 390, 788 + i * 38);
+        });
+
+        // Footer CTA + Ticket Stamp
+        ctx.fillStyle = '#FFD400';
+        ctx.font = '900 26px system-ui, -apple-system, sans-serif';
+        ctx.fillText(t.cardFooter, 390, 926);
+
+        ctx.fillStyle = '#64748b';
+        ctx.font = '700 18px monospace';
+        ctx.fillText(`DREAMYARD · ROOM 807 · TICKET #${ticket.toUpperCase()}`, 390, 976);
+
+        return canvas.toDataURL('image/png');
+      }
+
+      function openDrawer() {
+        playSfx('tap');
+        elCardPreviewWrap.classList.remove('visible');
+        elDrawerBackdrop.classList.add('open');
+        renderDrawer();
+      }
+
+      function closeDrawer() {
+        elDrawerBackdrop.classList.remove('open');
+      }
+
+      // ==================== LANGUAGE & EVENT LISTENERS ====================
+      function setLang(nextLang) {
+        if (nextLang !== 'en' && nextLang !== 'zh') return;
+        if (lang === nextLang) return;
+        lang = nextLang;
+        renderAll();
+      }
+
+      elLangToggle.addEventListener('click', (e) => {
+        const target = e.target.closest('.lang-opt');
+        const next = target ? target.dataset.lang : lang === 'en' ? 'zh' : 'en';
+        setLang(next);
+      });
+
+      elLangToggle.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          setLang(lang === 'en' ? 'zh' : 'en');
+        }
+      });
+
+      elMuteBtn.addEventListener('click', () => {
+        muted = !muted;
+        elMuteBtn.textContent = muted ? '🔇' : '🔊';
+        if (!muted) playSfx('tap');
+      });
+
+      elDock.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        if (action === 'rewind') {
+          handleRewind();
+        } else if (action === 'open_challenge') {
+          openDrawer();
+        } else if (action === 'next_game') {
+          playSfx('tap');
+          emitEvent('request_switch', { fromOutcome: outcome });
+        } else {
+          handleChoice(action);
+        }
+      });
+
+      elTauntList.addEventListener('click', (e) => {
+        const opt = e.target.closest('button[data-taunt]');
+        if (!opt) return;
+        const id = opt.dataset.taunt;
+        if (VALID_TAUNTS.includes(id)) {
+          selectedTaunt = id;
+          playSfx('tap');
+          renderDrawer();
+        }
+      });
+
+      elIdeaInput.addEventListener('input', () => {
+        elIdeaCounter.textContent = `${elIdeaInput.value.length}/80`;
+      });
+
+      elCopyLinkBtn.addEventListener('click', () => {
+        const t = I18N[lang];
+        const ticket = makeTicket();
+        const url = buildSafeChallengeUrl(ticket);
+        const ideaSent = flushIdeaIfPresent(ticket);
+        const shareText = `${t.taunts[selectedTaunt]} ${url}`;
+
+        emitEvent('share_create', {
+          out_c: ticket,
+          m: selectedTaunt,
+          outcome: outcome,
+          hasIdea: ideaSent,
+          method: 'copy_link'
+        });
+
+        copyTextSafe(shareText).then(() => {
+          playSfx('tap');
+          showToast(ideaSent ? t.toastCopiedAndIdea : t.toastCopied);
+        });
+      });
+
+      elGenCardBtn.addEventListener('click', () => {
+        const t = I18N[lang];
+        const ticket = makeTicket();
+        const ideaSent = flushIdeaIfPresent(ticket);
+        const dataUrl = generateChallengeCardPng(ticket);
+
+        emitEvent('share_create', {
+          out_c: ticket,
+          m: selectedTaunt,
+          outcome: outcome,
+          hasIdea: ideaSent,
+          method: 'canvas_card'
+        });
+
+        elCardPreviewImg.src = dataUrl;
+        elDownloadCardLink.href = dataUrl;
+        elCardPreviewWrap.classList.add('visible');
+        playSfx('tap');
+        showToast(ideaSent ? t.toastCardAndIdea : t.toastCardReady);
+      });
+
+      elDrawerClose.addEventListener('click', closeDrawer);
+      elDrawerBackdrop.addEventListener('click', (e) => {
+        if (e.target === elDrawerBackdrop) closeDrawer();
+      });
+
+      // Listen for parent shell language sync
+      window.addEventListener('message', (e) => {
+        if (e && e.data && e.data.type === 'dreamyard:setLang') {
+          if (e.data.lang === 'en' || e.data.lang === 'zh') {
+            setLang(e.data.lang);
+          }
+        }
+      });
+
+      // Mid-round abandon beacon safety
+      function handleAbandon() {
+        if (phase === 'playing') {
+          emitEvent('round_end', {
+            outcome: 'abandoned',
+            interrupted: true,
+            actions: actions,
+            durationMs: roundStartTs ? Math.max(1, Date.now() - roundStartTs) : 0
+          });
+        }
+      }
+      window.addEventListener('pagehide', handleAbandon);
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden') handleAbandon();
+      });
+
+      // ==================== INITIALIZE ====================
+      elOrderAvatar.innerHTML = window.CAKE_SCENES.avatar();
+      renderAll();
+      emitEvent('ready', {
+        inbound_c: inboundTicket || undefined,
+        hasChallenge: Boolean(inboundTicket)
+      });
+    })();
+  </script>
+</body>
+</html>

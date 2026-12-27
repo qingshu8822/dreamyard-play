@@ -1,0 +1,72 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><style>*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#110f32;touch-action:none;user-select:none;-webkit-user-select:none}canvas{display:block;width:100%;height:100%;touch-action:none}</style></head><body><canvas id="game" aria-label="星际快递员，点击切换航道"></canvas><script>
+const gameRound = window.Dreamyard?.createRound();
+
+const F={
+ WIDTH:360,
+ HEIGHT:640,
+ LANES:[102,258],
+ SHIP_Y:493,
+ SWITCH_TIME:.19,
+ START_SPEED:133,
+ SPEED_GAIN:8,
+ SPAWN_GAP:1.26,
+ MIN_GAP:.92,
+ GAP_GAIN:.04,
+ PACKAGE_CHANCE:.53,
+ DOUBLE_CHANCE:.34,
+ HIT_X:31,
+ HIT_Y:32,
+ PICK_X:42,
+ PICK_Y:40,
+ INVINCIBLE:1.4,
+ HEARTS:4,
+ GOAL:5,
+ MAX_DT:.035,
+ BURST_COUNT:17,
+ PARTICLE_LIFE:.64,
+ SHAKE_TIME:.22,
+ RESTART_DELAY:.45
+};
+const canvas=document.getElementById('game'),c=canvas.getContext('2d'),W=F.WIDTH,H=F.HEIGHT;
+const rand=(a,b)=>a+Math.random()*(b-a),tau=Math.PI*2;
+let score,state,hearts,lane,x,from,slide,objects,particles,spawn,immune,shake,elapsed,endAge,misses,flash,round,clock=0,scale,ox,oy;
+function resize(){let d=Math.min(devicePixelRatio||1,3);canvas.width=Math.round(innerWidth*d);canvas.height=Math.round(innerHeight*d);scale=Math.min(canvas.width/W,canvas.height/H);ox=(canvas.width-W*scale)/2;oy=(canvas.height-H*scale)/2}
+addEventListener('resize',resize);resize();
+function reset(){score=0;gameRound?.reset();state='ready';hearts=F.HEARTS;lane=0;x=from=F.LANES[0];slide=1;objects=[{kind:'box',lane:1,y:238,a:0},{kind:'rock',lane:0,y:124,a:.4}];particles=[];spawn=F.SPAWN_GAP;immune=shake=elapsed=endAge=misses=flash=round=0}
+reset();
+window.__gameState=()=>({score,state,hearts,lane,x,goal:F.GOAL,misses,immune,objects:objects.map(o=>({kind:o.kind,lane:o.lane,y:o.y}))});
+function tap(e){e.preventDefault();if(state==='won'||state==='lost'){if(endAge>=F.RESTART_DELAY)reset();return}state='playing';gameRound?.start();from=x;lane=1-lane;slide=0}
+canvas.addEventListener('pointerdown',tap);
+function fill(color){c.fillStyle=color;c.fill()}
+function stroke(color,w=2){c.strokeStyle=color;c.lineWidth=w;c.stroke()}
+function oval(x,y,rx,ry,color){c.beginPath();c.ellipse(x,y,rx,ry,0,0,tau);fill(color)}
+function rect(x,y,w,h,r,color){c.beginPath();c.roundRect(x,y,w,h,r);fill(color)}
+function line(points,color,w){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));stroke(color,w)}
+function poly(points,color){c.beginPath();points.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();fill(color)}
+function label(s,x,y,size,color='#fff',weight=700){c.fillStyle=color;c.font=weight+' '+size+'px system-ui,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(s,x,y)}
+function star(x,y,r,color){c.beginPath();for(let i=0;i<8;i++){let a=i*Math.PI/4,d=i%2?r*.29:r;c.lineTo(x+Math.cos(a)*d,y+Math.sin(a)*d)}c.closePath();fill(color)}
+const stars=Array.from({length:110},()=>({x:rand(0,W),y:rand(0,H),r:rand(.4,1.8),v:rand(3,21),p:rand(0,tau)}));
+function sky(){let g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#15103c');g.addColorStop(.53,'#30205e');g.addColorStop(1,'#101b46');c.fillStyle=g;c.fillRect(-100,-100,560,840);
+for(let [a,b,r,col] of [[326,185,185,'#7046b754'],[16,420,194,'#196daa45'],[160,650,170,'#603c974d']]){let h=c.createRadialGradient(a,b,0,a,b,r);h.addColorStop(0,col);h.addColorStop(1,'#442d8000');c.fillStyle=h;c.fillRect(a-r,b-r,r*2,r*2)}
+for(let s of stars){let y=(s.y+clock*s.v+elapsed*s.v*1.7)%H;c.globalAlpha=.62+.3*Math.sin(clock*2+s.p);if(s.r>1.65)star(s.x,y,3.7,'#fff3be');else oval(s.x,y,s.r,s.r,'#d9eaff')}c.globalAlpha=1;
+c.save();c.translate(337,286+Math.sin(clock*.5)*5);c.rotate(-.35);oval(0,0,78,15,'#b885e5');oval(0,0,68,10,'#38265d');oval(0,0,48,48,'#9764be');c.save();c.clip();oval(-12,-16,53,49,'#d18ad0');oval(-7,-24,50,36,'#ecabc9');line([[-52,-12],[42,-12]],'#ffc2cb',7);line([[-52,17],[42,17]],'#b477c5',5);c.restore();c.beginPath();c.ellipse(0,0,75,14,0,0,Math.PI);stroke('#edb1ed',5);c.restore();
+oval(-14,552,64,64,'#31558a');oval(-22,537,60,58,'#4376a7');oval(12,521,13,8,'#376698');oval(25,554,7,6,'#376698');
+for(let a of F.LANES){let l=c.createLinearGradient(0,65,0,570);l.addColorStop(0,'#93bfff00');l.addColorStop(.6,'#90bdff12');l.addColorStop(1,'#7cafff00');rect(a-39,70,78,500,35,l);c.setLineDash([4,14]);c.lineDashOffset=-(clock*25+elapsed*65);line([[a,84],[a,560]],'#b2cbff39',2);c.setLineDash([])}
+}
+function box(a,b,t=0,s=1){c.save();c.translate(a,b);c.scale(s,s);c.rotate(Math.sin(t*3)*.09);c.shadowColor='#33dfff';c.shadowBlur=14;rect(-19,-15,38,34,7,'#2468dd');c.shadowBlur=0;rect(-17,-13,34,27,5,'#39b7ff');rect(-20,-17,40,12,4,'#82eaff');rect(-4,-17,8,35,2,'#e0faff');rect(-10,-4,20,15,3,'#f3fbff');line([[-8,-2],[0,4],[8,-2]],'#268cdb',2);star(20,-19,5,'#fff6a8');c.restore()}
+function rock(a,b,t){c.save();c.translate(a,b);c.rotate(t);let p=[[-22,-7],[-14,-20],[4,-23],[19,-12],[23,5],[12,20],[-7,22],[-22,10]];poly(p,'#634664');stroke('#362744',3);poly([[-22,-7],[-14,-20],[4,-23],[19,-12],[16,4],[4,15],[-13,12]],'#ad7984');poly([[-22,-7],[-14,-20],[4,-23],[13,-16],[-3,-12],[-15,1]],'#e5a391');for(let [u,v,r] of [[-8,-6,6],[8,4,5],[-6,10,3],[9,-12,3]]){oval(u,v+1,r,r*.84,'#e4a393');oval(u,v-1,r,r*.84,'#76516b')}c.restore()}
+function ship(){c.save();c.translate(x,F.SHIP_Y+Math.sin(clock*4)*2);c.rotate((F.LANES[lane]-x)*.002);if(immune>0){oval(0,0,39,49,'#6eeaff20');stroke('#a2f7ff',2);if(Math.sin(clock*30)>0)c.globalAlpha=.55}
+let f=9+Math.sin(clock*23)*4+Math.random()*4;oval(0,32,12,16+f,'#fd7c6744');poly([[-10,23],[0,36+f],[10,23]],'#ff9363');poly([[-6,23],[0,32+f*.7],[6,23]],'#fff6a3');rect(-13,18,26,11,5,'#564573');rect(-10,20,20,5,2,'#92b9dc');
+for(let k of [-1,1]){c.save();c.scale(k,1);c.beginPath();c.moveTo(13,-4);c.quadraticCurveTo(31,8,29,28);c.quadraticCurveTo(22,23,10,20);c.closePath();fill('#fa6487');stroke('#482f61',2);c.restore()}
+c.beginPath();c.moveTo(0,-40);c.bezierCurveTo(19,-28,26,4,15,22);c.quadraticCurveTo(0,27,-15,22);c.bezierCurveTo(-26,4,-19,-28,0,-40);fill('#e5eaff');stroke('#46365c',2.5);c.beginPath();c.moveTo(0,-38);c.quadraticCurveTo(-19,-19,-14,13);c.quadraticCurveTo(-3,23,8,15);c.quadraticCurveTo(18,-19,0,-38);fill('#fffdf4');c.beginPath();c.moveTo(-14,-21);c.quadraticCurveTo(-8,-35,0,-40);c.quadraticCurveTo(10,-33,14,-21);c.quadraticCurveTo(0,-15,-14,-21);fill('#ff7795');oval(0,-2,15,15,'#7187b9');oval(0,-3,12.5,12.5,'#25385b');oval(0,-4,11,10,'#3f6985');for(let k of [-1,1]){oval(k*5,-3,1.6,2.5,'#fff');oval(k*8,1,2,1.3,'#ff9cac')}c.beginPath();c.arc(0,-1,3,.25,Math.PI-.25);stroke('#fff',1.4);star(0,17,4,'#ff9c67');c.restore()}
+function heart(a,b,on){c.save();c.translate(a,b);c.beginPath();c.moveTo(0,9);c.bezierCurveTo(-22,-3,-7,-15,0,-7);c.bezierCurveTo(7,-15,22,-3,0,9);fill(on?'#ff7196':'#544b77');if(on)oval(-4,-5,2.5,1.6,'#ffcbd6');c.restore()}
+function hud(){rect(14,15,332,58,21,'#100f32e8');rect(15,16,330,56,20,'#29254e');box(40,42,0,.67);label(score+' / '+F.GOAL,88,39,19,'#dcf9ff',800);for(let i=0;i<F.GOAL;i++)rect(65+i*7,54,5,4,2,i<score?'#66eaff':'#524e77');label('星际快递',180,43,15,'#f8edff');for(let i=0;i<F.HEARTS;i++)heart(243+i*26,43,i<hearts);if(flash>0)label('+1',133,42-flash*10,17,'#73f9ff')}
+function burst(a,b,color){for(let i=0;i<F.BURST_COUNT;i++){let u=rand(0,tau),v=rand(38,150);particles.push({x:a,y:b,vx:Math.cos(u)*v,vy:Math.sin(u)*v,life:F.PARTICLE_LIFE,r:rand(2,6),color:i%3?color:'#fff7cb'})}}
+function spawnRow(){let l=Math.random()<.5?0:1;let gift=Math.random()<F.PACKAGE_CHANCE||round>=2;round=gift?0:round+1;objects.push({kind:gift?'box':'rock',lane:l,y:-30,a:rand(0,tau)});if(gift&&Math.random()<F.DOUBLE_CHANCE)objects.push({kind:'rock',lane:1-l,y:-30,a:0})}
+function update(dt){clock+=dt;for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=100*dt;p.life-=dt}particles=particles.filter(p=>p.life>0);shake=Math.max(0,shake-dt);flash=Math.max(0,flash-dt);if(state!=='playing'){endAge+=dt;return}elapsed+=dt;immune=Math.max(0,immune-dt);slide=Math.min(1,slide+dt/F.SWITCH_TIME);x=from+(F.LANES[lane]-from)*(1-(1-slide)**3);spawn-=dt;if(spawn<=0){spawnRow();spawn=Math.max(F.MIN_GAP,F.SPAWN_GAP-score*F.GAP_GAIN)}
+for(let o of objects){o.y+=dt*(F.START_SPEED+score*F.SPEED_GAIN);o.a+=dt;let a=F.LANES[o.lane],gift=o.kind==='box';if(Math.abs(a-x)<(gift?F.PICK_X:F.HIT_X)&&Math.abs(o.y-F.SHIP_Y)<(gift?F.PICK_Y:F.HIT_Y)){o.dead=true;if(gift){score++;gameRound?.score(score);flash=.55;burst(a,o.y,'#5eeeff');if(score>=F.GOAL){state='won';endAge=0;burst(180,260,'#ff92c1');break}}else if(immune<=0){hearts--;immune=F.INVINCIBLE;shake=F.SHAKE_TIME;burst(x,F.SHIP_Y,'#ff8c92');if(hearts<=0){state='lost';endAge=0;gameRound?.score(score);break}}}if(o.y>H+30){o.dead=true;if(gift)misses++}}objects=objects.filter(o=>!o.dead)}
+function draw(){c.setTransform(scale,0,0,scale,ox,oy);c.lineCap='round';c.lineJoin='round';c.save();if(shake>0)c.translate(rand(-4,4),rand(-4,4));sky();for(let o of objects){let a=F.LANES[o.lane];if(o.kind==='box')box(a,o.y+Math.sin(clock*3)*2,clock);else rock(a,o.y,o.a*.65+clock*.12)}ship();c.restore();for(let p of particles){c.globalAlpha=Math.max(0,p.life/F.PARTICLE_LIFE);star(p.x,p.y,p.r,p.color)}c.globalAlpha=1;hud();
+if(state==='ready'){label('星际快递员',180,327,31,'#fff6e5',900);label('收集 5 个蓝色包裹 · 避开陨石',180,364,15,'#c6dcff');let a=158+Math.sin(clock*4)*5;for(let i=0;i<3;i++){let u=a+i*20;line([[u,484],[u+9,493],[u,502]],'#a7edff',3)}rect(58,565,244,49,25,'#6757a2');rect(58,561,244,49,25,'#abedff');label('轻点屏幕 · 切换航道',180,585,17,'#29234e',800)}else if(state==='playing'){label('轻点任意位置变道',180,599,14,'#b6b5df',500)}else{rect(0,0,W,H,0,'#100d30aa');rect(31,182,298,275,30,'#65558f');rect(31,178,298,275,30,'#29234e');let win=state==='won';star(180,229,34,win?'#ffdc85':'#b8a6e5');box(180,229,clock,.85);label(win?'快递全部送达！':'火箭需要维修',180,286,25,'#fff3df',900);label('已收取 '+score+' / '+F.GOAL+' 个包裹',180,329,17,'#bdefff');rect(69,369,222,53,26,'#89e5ff');label('再飞一次',180,395,19,'#27234a',800)}}
+let last=performance.now();function frame(now){let dt=Math.min(F.MAX_DT,(now-last)/1000);last=now;update(dt);draw();requestAnimationFrame(frame)}requestAnimationFrame(frame);
+window.addEventListener('DOMContentLoaded', () => window.Dreamyard?.ready(), {once: true});
+</script></body></html>

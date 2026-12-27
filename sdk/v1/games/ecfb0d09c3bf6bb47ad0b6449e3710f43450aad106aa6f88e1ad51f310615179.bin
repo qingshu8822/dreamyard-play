@@ -1,0 +1,1741 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:,">
+<title>Crosswind Toss · 逆风投递</title>
+<style>
+  :root { --bg-deep: #0f2236; --accent: #ff5d17; --accent-gold: #ffd166; --teal: #2ec4b6; --card-bg: rgba(16, 30, 48, 0.94); --line: rgba(255, 255, 255, 0.16); --txt: #f8fafc; --muted: #cbd5e1; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0a1624; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: var(--txt); }
+  #stage-wrap { position: relative; width: 100vw; height: 100vh; height: 100dvh; max-width: 460px; margin: 0 auto; overflow: hidden; background: linear-gradient(180deg, #1b4368 0%, #488fb1 44%, #f3d5a5 72%, #2c3540 100%); box-shadow: 0 0 40px rgba(0, 0, 0, 0.55); }
+  canvas#game { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  canvas#game:active { cursor: grabbing; }
+  .hud-top { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; z-index: 10; }
+  .brand-pill { background: rgba(12, 25, 42, 0.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 700; letter-spacing: 0.2px; display: flex; align-items: center; gap: 6px; box-shadow: 0 3px 10px rgba(0,0,0,0.22); }
+  .brand-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+  .hud-actions { display: flex; align-items: center; gap: 6px; pointer-events: auto; }
+  .pill-btn { appearance: none; border: 1px solid rgba(255, 255, 255, 0.24); background: rgba(12, 25, 42, 0.78); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: #fff; border-radius: 999px; padding: 5px 11px; font-size: 12px; font-weight: 700; cursor: pointer; transition: transform 0.12s ease, background 0.15s ease; }
+  .pill-btn:active { transform: scale(0.94); }
+  .pill-btn:hover { background: rgba(24, 46, 74, 0.9); }
+  .challenge-bar { position: absolute; top: calc(max(10px, env(safe-area-inset-top)) + 36px); left: 12px; right: 12px; background: linear-gradient(90deg, rgba(255, 93, 23, 0.92), rgba(230, 138, 0, 0.92)); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 10px; padding: 6px 10px; font-size: 11.5px; font-weight: 700; line-height: 1.3; color: #fff; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28); pointer-events: none; z-index: 9; display: none; }
+  .challenge-bar.visible { display: block; }
+  .challenge-bar .taunt-sub { display: block; font-weight: 600; opacity: 0.94; font-size: 11px; margin-top: 1px; }
+  .overlay { position: absolute; inset: 0; background: rgba(8, 17, 29, 0.72); backdrop-filter: blur(7px); -webkit-backdrop-filter: blur(7px); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 16px; z-index: 25; overflow-y: auto; }
+  .overlay.open { display: flex; animation: fadeIn 0.22s ease-out; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+  }
+  .result-card { width: 100%; max-width: 358px; background: var(--card-bg); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 20px; padding: 18px 16px 16px; box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55); text-align: center; }
+  .badge-outcome { display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: 11.5px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; margin-bottom: 8px; }
+  .badge-won { background: rgba(46, 196, 182, 0.22); color: #5ef2e3; border: 1px solid rgba(46, 196, 182, 0.5); }
+  .badge-lost { background: rgba(255, 93, 23, 0.22); color: #ff9b6a; border: 1px solid rgba(255, 93, 23, 0.5); }
+  .res-title { margin: 0 0 5px; font-size: 22px; font-weight: 800; line-height: 1.2; }
+  .res-desc { margin: 0 0 12px; font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .throws-recap { display: flex; justify-content: center; gap: 8px; margin-bottom: 12px; }
+  .throw-chip { flex: 1; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 11px; padding: 7px 4px; font-size: 11px; }
+  .throw-chip strong { display: block; font-size: 15px; margin-bottom: 2px; }
+  .throw-chip span { color: var(--muted); font-size: 10.5px; }
+  .score-strip { display: flex; justify-content: space-around; background: rgba(0, 0, 0, 0.28); border-radius: 12px; padding: 8px 10px; margin-bottom: 12px; font-size: 12px; }
+  .score-strip b { display: block; font-size: 17px; color: var(--accent-gold); }
+  .compare-box { display: none; background: linear-gradient(135deg, rgba(46, 196, 182, 0.16), rgba(255, 93, 23, 0.16)); border: 1px solid rgba(255, 209, 102, 0.45); border-radius: 12px; padding: 9px 10px; margin-bottom: 12px; text-align: left; font-size: 12px; }
+  .compare-box.visible { display: block; }
+  .compare-head { font-weight: 800; color: var(--accent-gold); margin-bottom: 5px; font-size: 11.5px; }
+  .compare-row { display: flex; justify-content: space-between; gap: 8px; line-height: 1.4; }
+  .btn-stack { display: flex; flex-direction: column; gap: 8px; }
+  .btn-row { display: flex; gap: 8px; }
+  .act-btn { flex: 1; appearance: none; border: none; border-radius: 12px; padding: 12px 12px; font-size: 14px; font-weight: 800; cursor: pointer; transition: transform 0.1s ease, filter 0.15s ease; touch-action: manipulation; }
+  .act-btn:active { transform: scale(0.97); }
+  .btn-primary { background: linear-gradient(135deg, #ff6b1a, #ff4500); color: #fff; box-shadow: 0 6px 16px rgba(255, 93, 23, 0.38); }
+  .btn-challenge { background: rgba(255, 209, 102, 0.16); color: var(--accent-gold); border: 1px solid rgba(255, 209, 102, 0.48); }
+  .btn-switch { background: rgba(255, 255, 255, 0.1); color: #f1f5f9; border: 1px solid rgba(255, 255, 255, 0.22); display: none; }
+  .btn-switch.visible { display: block; }
+  .share-drawer { display: none; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); text-align: left; }
+  .share-drawer.open { display: block; }
+  .share-label { font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 6px; }
+  .taunt-list { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; }
+  .taunt-opt { appearance: none; text-align: left; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15); color: #e2e8f0; border-radius: 9px; padding: 7px 9px; font-size: 11.5px; font-weight: 600; cursor: pointer; }
+  .taunt-opt.active { background: rgba(255, 209, 102, 0.2); border-color: var(--accent-gold); color: #fff; }
+  .share-actions { display: flex; gap: 7px; margin-bottom: 8px; }
+  .btn-mini { flex: 1; appearance: none; border-radius: 9px; padding: 9px 8px; font-size: 12px; font-weight: 800; cursor: pointer; border: none; }
+  .btn-copy { background: var(--teal); color: #062825; }
+  .btn-dl { background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.24); }
+  .copy-toast { font-size: 11px; color: #5ef2e3; font-weight: 700; min-height: 15px; text-align: center; margin-bottom: 6px; }
+  #poster-preview { display: block; width: 100%; max-width: 250px; margin: 0 auto; border-radius: 10px; border: 1px solid rgba(255,255,255,0.22); }
+</style>
+<style>#btn-challenge,#btn-open-share,#challengeBtn,[data-action="open_challenge"]{display:none!important}</style></head>
+<body>
+<div id="stage-wrap">
+  <div class="hud-top">
+    <div class="brand-pill">
+      <span class="brand-dot"></span>
+      <span id="ui-title">Crosswind Toss</span>
+    </div>
+    <div class="hud-actions">
+      <button type="button" class="pill-btn" id="btn-sound" aria-label="Toggle Sound">🔊</button>
+      <button type="button" class="pill-btn" id="btn-lang">EN / 中</button>
+    </div>
+  </div>
+
+  <div class="challenge-bar" id="challenge-bar">
+    <span id="challenge-headline"></span>
+    <span class="taunt-sub" id="challenge-taunt"></span>
+  </div>
+
+  <canvas id="game"></canvas>
+
+  <div class="overlay" id="overlay">
+    <div class="result-card">
+      <div class="badge-outcome" id="res-badge">WON</div>
+      <h2 class="res-title" id="res-title">Keys Delivered!</h2>
+      <p class="res-desc" id="res-desc"></p>
+
+      <div class="compare-box" id="compare-box">
+        <div class="compare-head" id="cmp-head"></div>
+        <div class="compare-row">
+          <span id="cmp-friend"></span>
+          <span id="cmp-you"></span>
+        </div>
+      </div>
+
+      <div class="throws-recap" id="throws-recap"></div>
+
+      <div class="score-strip">
+        <div><span id="lbl-hits">Bag Hits</span><b id="val-hits">2 / 3</b></div>
+        <div><span id="lbl-shiba">Shiba Caps</span><b id="val-shiba">1</b></div>
+        <div><span id="lbl-score">Score</span><b id="val-score">260</b></div>
+      </div>
+
+      <div class="btn-stack">
+        <button type="button" class="act-btn btn-primary" id="btn-replay">Play Again</button>
+        <div class="btn-row">
+          <button type="button" class="act-btn btn-challenge" id="btn-open-share">Challenge Friend</button>
+          <button type="button" class="act-btn btn-switch" id="btn-switch">Next Game</button>
+        </div>
+      </div>
+
+      <div class="share-drawer" id="share-drawer">
+        <div class="share-label" id="lbl-pick-taunt">Pick a challenge taunt (same wind sequence):</div>
+        <div class="taunt-list" id="taunt-list"></div>
+        <div class="share-actions">
+          <button type="button" class="btn-mini btn-copy" id="btn-copy-link">Copy Challenge Link</button>
+          <button type="button" class="btn-mini btn-dl" id="btn-dl-poster">Save Card PNG</button>
+        </div>
+        <div class="copy-toast" id="copy-toast"></div>
+        <canvas id="poster-preview" width="520" height="300"></canvas>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const gameRound = window.Dreamyard?.createRound();
+
+(() => {
+ 'use strict';
+ const GAME_ID = 'crosswind';
+ const GAME_VER = '0.1.0';
+ const VALID_OUTCOMES = ['perfect_3_of_3', 'clutch_2_of_3', 'shiba_hat_magnet', 'missed_tram'];
+ const VALID_TAUNTS = ['p1', 'p2', 'p3'];
+ const I18N = {
+  en: {
+   title: 'Crosswind Toss',
+   tramLine: 'COASTAL TRAM 07',
+   friendCall: 'My keys!!',
+   friendHit: 'GOT \'EM! 👍',
+   shibaIdle: '...',
+   shibaHit: 'Woof?!',
+   windRight: (v) => `WIND ➔ ${v.toFixed(1)}x`,
+   windLeft: (v) => `CROSSWIND ⬅ ${Math.abs(v).toFixed(1)}x`,
+   galeRight: (v) => `GALE ➔ ${v.toFixed(1)}x!`,
+   galeLeft: (v) => `GALE ⬅ ${Math.abs(v).toFixed(1)}x!`,
+   windShift: (dir, v) => `WIND SHIFT! ${dir > 0 ? '➔' : '⬅'} ${Math.abs(v).toFixed(1)}x`,
+   dragPrompt: 'Hold & drag UP-LEFT on keys to toss!',
+   dragSub: 'Watch the top flags · Compensate for wind',
+   aimPushRight: (px) => `Wind pushes ➔ +${px}px`,
+   aimPushLeft: (px) => `Wind pushes ⬅ -${px}px`,
+   powerTag: (pct) => `PWR ${pct}%`,
+   throwCount: (i) => `TOSS ${i} / 3`,
+   popBullseye: 'SWISH! IN THE BAG! +150',
+   popBag: 'IN THE BAG! +100',
+   popShiba: 'BONK! SHIBA\'S CAP! +25',
+   popShort: 'Fell short!',
+   popHigh: 'Sailed over roof!',
+   popBody: 'Clanked off tram!',
+   ghostDriftRight: (drift, miss) => `Last toss: drifted +${drift}px right in wind (${miss >= 0 ? '+' + miss + 'px right of bag ➔ aim LEFT' : Math.abs(miss) + 'px left of bag'})`,
+   ghostDriftLeft: (drift, miss) => `Last toss: drifted -${drift}px left in wind (${miss <= 0 ? Math.abs(miss) + 'px left of bag ➔ aim RIGHT' : '+' + miss + 'px right of bag'})`,
+   ghostHitNote: (drift, dir) => `Last toss hit! (drifted ${dir > 0 ? '+' : '-'}${drift}px in wind) · Check new flags!`,
+   ghostShortNote: (drift, dir) => `Fell short (drifted ${dir > 0 ? '+' : '-'}${drift}px) · Drag higher!`,
+   ghostHighNote: (drift, dir) => `Over roof (drifted ${dir > 0 ? '+' : '-'}${drift}px) · Ease power slightly!`,
+   challengeBanner: '🎯 Friend Challenge · Same Wind Sequence (Result Hidden)',
+   taunts: {
+    p1: '“Bet you\'ll bonk the Shiba\'s cap on Throw 1 🐕”',
+    p2: '“The reverse gust after Hit 1 broke my brain. Beat my toss!”',
+    p3: '“Moving tram + shifting crosswind. 3 throws to save my keys!”'
+   },
+   badgeWon: 'DELIVERY SUCCESS',
+   badgeLost: 'TRAM DEPARTED',
+   outcomes: {
+    perfect_3_of_3: {
+     label: '3/3 Crosswind Ace',
+     title: '3/3 Crosswind Ace! 🎯',
+     desc: 'Every single key toss curved straight through the crosswind into the orange backpack!'
+    },
+    clutch_2_of_3: {
+     label: '2/3 Clutch Delivery',
+     title: 'Keys Delivered! (2/3) 🎒',
+     desc: 'You read the wind trail, corrected your angle, and saved your friend\'s keys before departure!'
+    },
+    shiba_hat_magnet: {
+     label: 'Shiba Hat Magnet 🐕',
+     title: 'Shiba Hat Magnet! 🐕🧢',
+     desc: 'The crosswind curved your keys straight onto the Shiba Inu\'s newsboy cap. Aim further into the wind!'
+    },
+    missed_tram: {
+     label: 'Missed the Tram',
+     title: 'Tram Rolled Away... 🚋',
+     desc: 'The coastal breeze carried the keys off target. Check your dashed ghost trail and compensate opposite the flags!'
+    }
+   },
+   chipBag: 'In Bag',
+   chipShiba: 'Shiba Cap',
+   chipMiss: 'Missed',
+   lblHits: 'Bag Hits',
+   lblShiba: 'Shiba Bonks',
+   lblScore: 'Score',
+   btnReplay: 'Play Again',
+   btnShare: 'Challenge Friend',
+   btnSwitch: 'Next Game ➔',
+   pickTaunt: 'Pick a taunt (friend plays the exact same wind):',
+   copyBtn: 'Copy Challenge Link',
+   dlBtn: 'Save Card PNG',
+   copiedOk: 'Copied suspense link! Paste to challenge your friend.',
+   posterSaved: 'Challenge poster downloaded!',
+   cmpHead: '⚡ SAME-WIND CHALLENGE REVEAL',
+   cmpFriend: (lbl) => `Friend: ${lbl}`,
+   cmpYou: (lbl) => `You: ${lbl}`,
+   shareCopyText: (taunt, url) => `${taunt} Can you toss the keys into the moving tram's backpack in 3 tries? ${url}`
+  },
+  zh: {
+   title: '逆风投递',
+   tramLine: '海滨观光 07 路',
+   friendCall: '我钥匙！！',
+   friendHit: '接住啦！👍',
+   shibaIdle: '...',
+   shibaHit: '汪？！？',
+   windRight: (v) => `顺右风 ➔ ${v.toFixed(1)}x`,
+   windLeft: (v) => `逆左风 ⬅ ${Math.abs(v).toFixed(1)}x`,
+   galeRight: (v) => `强横风 ➔ ${v.toFixed(1)}x!`,
+   galeLeft: (v) => `强逆风 ⬅ ${Math.abs(v).toFixed(1)}x!`,
+   windShift: (dir, v) => `风向突变！${dir > 0 ? '➔' : '⬅'} ${Math.abs(v).toFixed(1)}x`,
+   dragPrompt: '按住钥匙包，向【左上方】划动松手投出！',
+   dragSub: '看顶部彩旗判风向 · 逆着风向提前留偏量',
+   aimPushRight: (px) => `风吹右偏 ➔ +${px}px`,
+   aimPushLeft: (px) => `风吹左偏 ⬅ -${px}px`,
+   powerTag: (pct) => `力度 ${pct}%`,
+   throwCount: (i) => `第 ${i} / 3 投`,
+   popBullseye: '空心入包！完美！+150',
+   popBag: '精准进包！+100',
+   popShiba: '噗！砸歪柴犬帽！+25',
+   popShort: '力气小了没够着！',
+   popHigh: '劲太大飞过车顶啦！',
+   popBody: '哐当！弹在车厢上！',
+   ghostDriftRight: (drift, miss) => `上投风吹右偏 +${drift}px（${miss >= 0 ? '距包口右偏 +' + miss + 'px ➔ 下一投往左修' : '距包口左偏 ' + Math.abs(miss) + 'px'}）`,
+   ghostDriftLeft: (drift, miss) => `上投风吹左偏 -${drift}px（${miss <= 0 ? '距包口左偏 ' + Math.abs(miss) + 'px ➔ 下一投往右修' : '距包口右偏 +' + miss + 'px'}）`,
+   ghostHitNote: (drift, dir) => `上投命中！（风偏 ${dir > 0 ? '+' : '-'}${drift}px）· 注意顶部彩旗换风向了！`,
+   ghostShortNote: (drift, dir) => `上投落短（风偏 ${dir > 0 ? '+' : '-'}${drift}px）· 向上多划一点加力！`,
+   ghostHighNote: (drift, dir) => `上投飞过车顶（风偏 ${dir > 0 ? '+' : '-'}${drift}px）· 稍微收一点力！`,
+   challengeBanner: '🎯 好友同风向挑战 · 完局揭晓双方命中对比',
+   taunts: {
+    p1: '“赌你第一投肯定被风吹歪，砸在柴犬帽子上 🐕”',
+    p2: '“命中后第二投突然反风差点给我吹懵，看你能中几投！”',
+    p3: '“移动观光电车 + 变向横风，3 投把钥匙扔进朋友背包！”'
+   },
+   badgeWon: '投递成功',
+   badgeLost: '电车驶离',
+   outcomes: {
+    perfect_3_of_3: {
+     label: '3投全中·逆风神投',
+     title: '3 投全中 · 逆风神投手！🎯',
+     desc: '无论是顺风还是突变强逆风，三把钥匙全都划出完美弧线精准落入橙色背包！'
+    },
+    clutch_2_of_3: {
+     label: '3投2中·惊险送达',
+     title: '钥匙成功送达！(2/3) 🎒',
+     desc: '看懂残影风偏、果断修正角度，在观光电车开走前稳稳把钥匙送进背包！'
+    },
+    shiba_hat_magnet: {
+     label: '柴犬帽子磁铁 🐕',
+     title: '柴犬帽子磁铁！🐕🧢',
+     desc: '钥匙在横风里划出一道弧线，精准砸歪了隔壁车窗柴犬的报童帽……下一局记得逆风多留点提前量！'
+    },
+    missed_tram: {
+     label: '错失电车',
+     title: '电车缓缓开走啦……🚋',
+     desc: '海风把钥匙吹偏了。盯住上一投的虚线残影和偏差像素，往风向反方向修就对了！'
+    }
+   },
+   chipBag: '命中背包',
+   chipShiba: '砸中柴犬帽',
+   chipMiss: '打偏弹开',
+   lblHits: '命中背包',
+   lblShiba: '柴犬歪帽',
+   lblScore: '本局得分',
+   btnReplay: '再来一局',
+   btnShare: '考考朋友',
+   btnSwitch: '换另一款 ➔',
+   pickTaunt: '选一句挑衅话术（好友将挑战完全相同的风向序列）：',
+   copyBtn: '复制挑战链接',
+   dlBtn: '保存战绩卡',
+   copiedOk: '已复制安全挑战链接！粘贴发给朋友试试。',
+   posterSaved: '已下载战绩挑战卡 PNG！',
+   cmpHead: '⚡ 同风向盲测揭晓对比',
+   cmpFriend: (lbl) => `好友战绩：${lbl}`,
+   cmpYou: (lbl) => `你的战绩：${lbl}`,
+   shareCopyText: (taunt, url) => `${taunt} 观光电车快开走了，你能顶着横风把钥匙投进背包吗？ ${url}`
+  }
+ };
+ /* ---------- Safe URL Parsing (Strict Whitelist Only) ---------- */
+ const params = new URLSearchParams('lang=zh');
+ let lang = params.get('lang') === 'zh' ? 'zh' : 'en';
+ const rawC = params.get('c') || '';
+ const inboundTicket = /^[A-Za-z0-9_-]{1,32}$/.test(rawC) ? rawC : null;
+ const rawM = params.get('m') || '';
+ const inboundTauntId = VALID_TAUNTS.includes(rawM) ? rawM : 'p1';
+ const rawR = params.get('r') || '';
+ const inboundChallengerOutcome = VALID_OUTCOMES.includes(rawR) ? rawR : null;
+ const isEmbedded = (window.parent && window.parent !== window) || params.get('embedded') === '1';
+ function hashTicket(str) {
+  let h = 2166136261 >>> 0;
+  for (let i = 0; i < str.length; i++) {
+   h ^= str.charCodeAt(i);
+   h = Math.imul(h, 16777619) >>> 0;
+  }
+  return h;
+ }
+ const WIND_DECKS = [
+  [1.0, -1.8, 2.4],
+  [1.0, -1.6, -2.3],
+  [1.0, -2.0, 2.2],
+  [1.0, -1.7, 2.5]
+ ];
+ function getWindDeckForRound(rId) {
+  if (inboundTicket) {
+   return WIND_DECKS[hashTicket(inboundTicket) % WIND_DECKS.length];
+  }
+  return WIND_DECKS[(rId - 1) % WIND_DECKS.length];
+ }
+ function getInitialTramPhase(rId) {
+  if (inboundTicket) {
+   return ((hashTicket(inboundTicket) >>> 4) % 100) / 100 * Math.PI * 2;
+  }
+  return ((rId - 1) * 1.15) % (Math.PI * 2);
+ }
+ /* ---------- Web Audio Procedural SFX (Zero external files) ---------- */
+ let audioCtx = null;
+ let soundEnabled = true;
+ function ensureAudio() {
+  if (!soundEnabled) return null;
+  try {
+   if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+   }
+   if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume().catch(() => {});
+   }
+  } catch (_) {
+   audioCtx = null;
+  }
+  return audioCtx;
+ }
+ function playTone(ctx, type, f0, f1, t0, dur, vol, lpFreq = 0) {
+  const osc = ctx.createOscillator();
+  const g = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(f0, t0);
+  if (f1 !== f0) osc.frequency.exponentialRampToValueAtTime(f1, t0 + dur * 0.85);
+  g.gain.setValueAtTime(vol, t0);
+  g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  if (lpFreq > 0) {
+   const lp = ctx.createBiquadFilter();
+   lp.type = 'lowpass'; lp.frequency.value = lpFreq;
+   osc.connect(lp); lp.connect(g);
+  } else {
+   osc.connect(g);
+  }
+  g.connect(ctx.destination);
+  osc.start(t0); osc.stop(t0 + dur + 0.01);
+ }
+ function playSfx(kind, windMag = 1) {
+  const c = ensureAudio();
+  if (!c) return;
+  try {
+   const now = c.currentTime;
+   if (kind === 'toss') {
+    [2350, 3120, 4180].forEach((f, i) => playTone(c, 'sine', f, f * 1.08, now + i * 0.025, 0.14, 0.06));
+    const n = Math.floor(c.sampleRate * 0.26);
+    const buf = c.createBuffer(1, n, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / n);
+    const src = c.createBufferSource(); src.buffer = buf;
+    const flt = c.createBiquadFilter(); flt.type = 'bandpass';
+    flt.frequency.setValueAtTime(420 + Math.abs(windMag) * 180, now); flt.Q.value = 1.8;
+    const g = c.createGain(); g.gain.setValueAtTime(0.09, now);
+    g.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+    src.connect(flt); flt.connect(g); g.connect(c.destination); src.start(now);
+   } else if (kind === 'bag') {
+    [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(c, 'triangle', f, f, now + i * 0.045, 0.28, 0.11));
+   } else if (kind === 'shiba') {
+    playTone(c, 'sine', 240, 130, now, 0.1, 0.14);
+    playTone(c, 'sawtooth', 420, 300, now + 0.09, 0.1, 0.075, 1350);
+    playTone(c, 'sawtooth', 540, 680, now + 0.21, 0.1, 0.075, 1350);
+   } else if (kind === 'miss') {
+    playTone(c, 'square', 195, 92, now, 0.17, 0.06);
+   } else if (kind === 'windshift') {
+    [0, 0.13].forEach((off) => playTone(c, 'sine', 1318.5, 1318.5, now + off, 0.22, 0.08));
+   }
+  } catch (_) {}
+ }
+ /* ---------- Core State Machine & Telemetry ---------- */
+ let phase = 'ready'; // 'ready' | 'playing' | 'won' | 'lost'
+ let roundId = 1;
+ let actions = 0;
+ let score = 0;
+ let outcome = null;
+ let roundStartTs = 0;
+ let selectedTaunt = 'p1';
+ let currentShareTicket = null;
+ const WIND_UNIT_PX = 84; // 1.0x wind drifts +42px right (0.5 * a * t^2) at tram plane
+ let windDeck = getWindDeckForRound(roundId);
+ let windStage = 0; // advances on bag hit!
+ let currentWind = windDeck[0];
+ let throwsHistory = []; // { kind: 'bag'|'shiba'|'short'|'high'|'body', wind, driftPx, missPx, points, curve }
+ let hitsCount = 0;
+ let shibaCount = 0;
+ let subState = 'idle';
+ let stateTimer = 0;
+ const W = 390;
+ let H = 844;
+ let tramY = 304;
+ let pouchAnchor = { x: 195, y: 710 };
+ let tramClock = getInitialTramPhase(roundId);
+ let tramX = 195;
+ let scrollX = 0;
+ let bagSnapTimer = 0;
+ let shibaTiltTimer = 0;
+ let shibaCapAngle = 0;
+ let windBannerTimer = 0;
+ let windBannerText = '';
+ let pointerIdActive = null;
+ let downPt = { x: 195, y: 710 };
+ let curPt = { x: 195, y: 710 };
+ let aimVec = { offsetX: 0, power: 0.85, valid: false };
+ let proj = null;
+ let popups = [];
+ let confetti = [];
+ let windParticles = [];
+ for (let i = 0; i < 18; i++) {
+  windParticles.push({
+   x: Math.random() * W,
+   y: 135 + Math.random() * 450,
+   len: 22 + Math.random() * 34,
+   spd: 0.75 + Math.random() * 0.55,
+   alpha: 0.16 + Math.random() * 0.24
+  });
+ }
+ function emitEvent(event) {
+  if (event === 'request_switch') window.Dreamyard?.exit();
+ }
+ window.__dreamyardState = () => ({
+  gameId: GAME_ID,
+  version: GAME_VER,
+  phase,
+  roundId,
+  actions,
+  score,
+  outcome,
+  throwsUsed: throwsHistory.length,
+  hits: hitsCount,
+  lang
+ });
+ function markEffectiveStartIfNeeded() {
+  if (phase === 'ready') {
+   phase = 'playing';
+   actions = 1;
+   roundStartTs = Date.now();
+   emitEvent('effective_start', { inbound_c: inboundTicket });
+  }
+ }
+ /* ---------- DOM References & Bilingual UI ---------- */
+ const canvas = document.getElementById('game');
+ const ctx = canvas.getContext('2d');
+ const wrapEl = document.getElementById('stage-wrap');
+ const uiTitle = document.getElementById('ui-title');
+ const btnLang = document.getElementById('btn-lang');
+ const btnSound = document.getElementById('btn-sound');
+ const challengeBar = document.getElementById('challenge-bar');
+ const challengeHeadline = document.getElementById('challenge-headline');
+ const challengeTaunt = document.getElementById('challenge-taunt');
+ const overlay = document.getElementById('overlay');
+ const resBadge = document.getElementById('res-badge');
+ const resTitle = document.getElementById('res-title');
+ const resDesc = document.getElementById('res-desc');
+ const compareBox = document.getElementById('compare-box');
+ const cmpHead = document.getElementById('cmp-head');
+ const cmpFriend = document.getElementById('cmp-friend');
+ const cmpYou = document.getElementById('cmp-you');
+ const throwsRecap = document.getElementById('throws-recap');
+ const lblHits = document.getElementById('lbl-hits');
+ const lblShiba = document.getElementById('lbl-shiba');
+ const lblScore = document.getElementById('lbl-score');
+ const valHits = document.getElementById('val-hits');
+ const valShiba = document.getElementById('val-shiba');
+ const valScore = document.getElementById('val-score');
+ const btnReplay = document.getElementById('btn-replay');
+ const btnOpenShare = document.getElementById('btn-open-share');
+ const btnSwitch = document.getElementById('btn-switch');
+ const shareDrawer = document.getElementById('share-drawer');
+ const lblPickTaunt = document.getElementById('lbl-pick-taunt');
+ const tauntList = document.getElementById('taunt-list');
+ const btnCopyLink = document.getElementById('btn-copy-link');
+ const btnDlPoster = document.getElementById('btn-dl-poster');
+ const copyToast = document.getElementById('copy-toast');
+ const posterCanvas = document.getElementById('poster-preview');
+ if (isEmbedded) {
+  btnSwitch.classList.add('visible');
+ }
+ function applyLangUI() {
+  const t = I18N[lang];
+  document.documentElement.lang = lang;
+  uiTitle.textContent = t.title;
+  btnLang.textContent = lang === 'en' ? '中文' : 'EN';
+  if (inboundTicket) {
+   challengeBar.classList.add('visible');
+   challengeHeadline.textContent = t.challengeBanner;
+   challengeTaunt.textContent = t.taunts[inboundTauntId] || t.taunts.p1;
+  } else {
+   challengeBar.classList.remove('visible');
+  }
+  lblHits.textContent = t.lblHits;
+  lblShiba.textContent = t.lblShiba;
+  lblScore.textContent = t.lblScore;
+  btnReplay.textContent = t.btnReplay;
+  btnOpenShare.textContent = t.btnShare;
+  btnSwitch.textContent = t.btnSwitch;
+  lblPickTaunt.textContent = t.pickTaunt;
+  btnCopyLink.textContent = t.copyBtn;
+  btnDlPoster.textContent = t.dlBtn;
+  renderTauntOptions();
+  if (phase === 'won' || phase === 'lost') {
+   populateSettlementCard();
+   if (shareDrawer.classList.contains('open')) {
+    drawPosterCard();
+   }
+  }
+ }
+ function setLang(nextLang, syncUrl = true) {
+  if (nextLang !== 'en' && nextLang !== 'zh') return;
+  lang = nextLang;
+  if (syncUrl) {
+   try {
+    const u = new URL(window.location.href);
+    u.searchParams.set('lang', lang);
+    window.history.replaceState(null, '', u.toString());
+   } catch (_) {}
+  }
+  applyLangUI();
+ }
+ btnLang.addEventListener('click', (e) => {
+  e.stopPropagation();
+  setLang(lang === 'en' ? 'zh' : 'en', true);
+ });
+ btnSound.addEventListener('click', (e) => {
+  e.stopPropagation();
+  soundEnabled = !soundEnabled;
+  btnSound.textContent = soundEnabled ? '🔊' : '🔇';
+  if (soundEnabled) ensureAudio();
+ });
+ window.addEventListener('message', (e) => {
+  const d = e && e.data;
+  if (!d || typeof d !== 'object') return;
+  if (d.type === 'dreamyard:setLang' && (d.lang === 'en' || d.lang === 'zh')) {
+   setLang(d.lang, false);
+  }
+ });
+ /* ---------- Responsive Retina Canvas Sizing ---------- */
+ function resizeCanvas() {
+  const rect = wrapEl.getBoundingClientRect();
+  const cw = Math.max(320, rect.width || 390);
+  const ch = Math.max(520, rect.height || 844);
+  H = Math.max(660, Math.min(920, Math.round(W * (ch / cw))));
+  tramY = Math.round(H * (inboundTicket ? 0.395 : 0.365));
+  pouchAnchor = { x: W * 0.5, y: H - 130 };
+  const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+  canvas.width = Math.round(cw * dpr);
+  canvas.height = Math.round(ch * dpr);
+  ctx.setTransform((cw * dpr) / W, 0, 0, (ch * dpr) / H, 0, 0);
+ }
+ window.addEventListener('resize', resizeCanvas);
+ resizeCanvas();
+ /* ---------- Aim Mapping (Supports BOTH Upward Swipe/Drag AND Slingshot Pull-Back) ---------- */
+ function computeAimFromGesture(startPt, currentPt) {
+  const dx = currentPt.x - startPt.x;
+  const dy = currentPt.y - startPt.y;
+  const dist = Math.hypot(dx, dy);
+  if (dist < 10) {
+   if (startPt.y < pouchAnchor.y - 95) {
+    const tapOffset = Math.max(-175, Math.min(175, (startPt.x - pouchAnchor.x) * 1.05));
+    return { offsetX: tapOffset, power: 0.86, isTap: true };
+   }
+   return { offsetX: 0, power: 0.86, isTap: true };
+  }
+  if (dy > 18) {
+   const offsetX = Math.max(-185, Math.min(185, -dx * 1.85));
+   const power = Math.max(0.38, Math.min(1.28, 0.48 + dy / 128));
+   return { offsetX, power, isTap: false };
+  }
+  const up = Math.max(0, -dy);
+  const offsetX = Math.max(-185, Math.min(185, dx * 1.62));
+  const power = Math.max(0.38, Math.min(1.28, 0.46 + (up + Math.abs(dx) * 0.22) / 185));
+  return { offsetX, power, isTap: false };
+ }
+ function evalTrajectoryPoint(offsetX, power, windVal, d) {
+  const driftTotal = windVal * WIND_UNIT_PX;
+  const x = pouchAnchor.x + offsetX * d + 0.5 * driftTotal * d * d;
+  const powerDeltaY = (0.86 - power) * 155;
+  const endY = (tramY + 6) + powerDeltaY;
+  const linearY = pouchAnchor.y + (endY - pouchAnchor.y) * d;
+  const parabola = (118 + power * 46) * 4 * d * (1 - d);
+  const y = linearY - parabola;
+  const scale = 1 / (1 + 1.12 * Math.max(0, d));
+  return { x, y, scale, driftAtD: 0.5 * driftTotal * d * d };
+ }
+ function clientToLogical(clientX, clientY) {
+  const rect = canvas.getBoundingClientRect();
+  const x = ((clientX - rect.left) / Math.max(1, rect.width)) * W;
+  const y = ((clientY - rect.top) / Math.max(1, rect.height)) * H;
+  return { x, y };
+ }
+ /* ---------- Pointer Input Handlers ---------- */
+ canvas.addEventListener('pointerdown', (e) => {
+  if (phase === 'won' || phase === 'lost') return;
+  if (subState === 'flying') return;
+  if (throwsHistory.length >= 3) return;
+  const pt = clientToLogical(e.clientX, e.clientY);
+  if (pt.y < 52) return;
+  if (subState === 'impact') {
+   subState = 'idle';
+  }
+  ensureAudio();
+  pointerIdActive = e.pointerId;
+  try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  downPt = pt;
+  curPt = pt;
+  subState = 'aiming';
+  aimVec = computeAimFromGesture(downPt, curPt);
+ });
+ canvas.addEventListener('pointermove', (e) => {
+  if (subState !== 'aiming' || e.pointerId !== pointerIdActive) return;
+  curPt = clientToLogical(e.clientX, e.clientY);
+  aimVec = computeAimFromGesture(downPt, curPt);
+  if (Math.hypot(curPt.x - downPt.x, curPt.y - downPt.y) >= 10) {
+   markEffectiveStartIfNeeded();
+  }
+ });
+ function finishPointerToss(e) {
+  if (subState !== 'aiming') return;
+  if (pointerIdActive !== null && e.pointerId !== pointerIdActive) return;
+  curPt = clientToLogical(e.clientX, e.clientY);
+  aimVec = computeAimFromGesture(downPt, curPt);
+  pointerIdActive = null;
+  markEffectiveStartIfNeeded();
+  actions = throwsHistory.length + 1;
+  launchKeyPouch(aimVec.offsetX, aimVec.power);
+ }
+ canvas.addEventListener('pointerup', finishPointerToss);
+ canvas.addEventListener('pointercancel', () => {
+  if (subState === 'aiming') {
+   subState = 'idle';
+   pointerIdActive = null;
+  }
+ });
+ /* ---------- Launch & Collision Resolution ---------- */
+ function launchKeyPouch(offsetX, power) {
+  const maxD = power > 1.14 ? 1.12 : (power < 0.55 ? 0.84 : 1.0);
+  const duration = 0.56; // crisp 0.56s 2.5D flight
+  const sampledCurve = [];
+  const steps = 26;
+  for (let i = 0; i <= steps; i++) {
+   const d = (i / steps) * maxD;
+   const p = evalTrajectoryPoint(offsetX, power, currentWind, d);
+   sampledCurve.push({ x: p.x, y: p.y });
+  }
+  proj = {
+   offsetX,
+   power,
+   wind: currentWind,
+   t: 0,
+   duration,
+   maxD,
+   rot: 0,
+   curve: sampledCurve
+  };
+  subState = 'flying';gameRound?.start();
+  playSfx('toss', currentWind);
+ }
+ function spawnConfetti(cx, cy, colors) {
+  for (let i = 0; i < 24; i++) {
+   const ang = -Math.PI + Math.random() * Math.PI * 2;
+   const spd = 60 + Math.random() * 170;
+   confetti.push({
+    x: cx, y: cy,
+    vx: Math.cos(ang) * spd,
+    vy: Math.sin(ang) * spd - 70,
+    size: 4 + Math.random() * 4,
+    rot: Math.random() * 6.28,
+    color: colors[i % colors.length],
+    life: 0.95
+   });
+  }
+ }
+ function resolveProjectileLanding() {
+  const p = proj;
+  const endPt = evalTrajectoryPoint(p.offsetX, p.power, p.wind, p.maxD);
+  const bagX = tramX - 24;
+  const bagY = tramY + 8;
+  const shibaX = tramX + 46;
+  const driftPx = Math.round(0.5 * p.wind * WIND_UNIT_PX);
+  const missPx = Math.round(endPt.x - bagX);
+  const t = I18N[lang];
+  let hitKind = 'body';
+  let pts = 0;
+  if (p.power < 0.55) {
+   hitKind = 'short';
+   playSfx('miss');
+   popups.push({ x: endPt.x, y: endPt.y - 10, text: t.popShort, color: '#cbd5e1', life: 1.1 });
+  } else if (p.power > 1.14) {
+   hitKind = 'high';
+   playSfx('miss');
+   popups.push({ x: endPt.x, y: endPt.y + 8, text: t.popHigh, color: '#cbd5e1', life: 1.1 });
+  } else {
+   const dxBag = Math.abs(endPt.x - bagX);
+   if (dxBag <= 31) {
+    hitKind = 'bag';
+    const bullseye = dxBag <= 12;
+    pts = bullseye ? 150 : 100;
+    hitsCount += 1;
+    score += pts;
+    bagSnapTimer = 1.05;
+    playSfx('bag');
+    spawnConfetti(bagX, bagY - 12, ['#ff5d17', '#ffd166', '#2ec4b6', '#ffffff', '#ff3b7f']);
+    popups.push({
+     x: bagX, y: tramY - 86,
+     text: bullseye ? t.popBullseye : t.popBag,
+     color: '#ffd166', life: 1.25
+    });
+   } else if (endPt.x > bagX + 31 && endPt.x <= shibaX + 46) {
+    hitKind = 'shiba';
+    pts = 25;
+    shibaCount += 1;
+    score += pts;
+    shibaTiltTimer = 1.8;
+    shibaCapAngle = (endPt.x >= shibaX) ? 0.42 : -0.38;
+    playSfx('shiba');
+    spawnConfetti(shibaX, tramY - 18, ['#ffd166', '#f4a261', '#ffffff']);
+    popups.push({
+     x: shibaX, y: tramY - 86,
+     text: t.popShiba,
+     color: '#ff9b6a', life: 1.3
+    });
+   } else {
+    hitKind = 'body';
+    playSfx('miss');
+    popups.push({
+     x: Math.max(48, Math.min(W - 48, endPt.x)),
+     y: endPt.y - 14,
+     text: t.popBody,
+     color: '#e2e8f0', life: 1.1
+    });
+   }
+  }
+  throwsHistory.push({
+   kind: hitKind,
+   wind: p.wind,
+   driftPx: Math.abs(driftPx),
+   windDir: p.wind >= 0 ? 1 : -1,
+   missPx,
+   points: pts,
+   endX: endPt.x,
+   endY: endPt.y,
+   bagXAtImpact: bagX,
+   curve: p.curve
+  });
+  proj = null;
+  subState = 'impact';gameRound?.score(score);
+  stateTimer = throwsHistory.length >= 3 ? 0.68 : 0.62;
+  if (hitKind === 'bag' && throwsHistory.length < 3) {
+   windStage = Math.min(windDeck.length - 1, windStage + 1);
+   currentWind = windDeck[windStage];
+   windBannerTimer = 1.75;
+   windBannerText = I18N[lang].windShift(currentWind, currentWind);
+   setTimeout(() => { if (phase === 'playing') playSfx('windshift'); }, 220);
+  }
+ }
+ /* ---------- End-of-Round & Settlement Card ---------- */
+ function finishRound() {
+  if (phase === 'won' || phase === 'lost') return;
+  if (hitsCount === 3) {
+   phase = 'won';
+   outcome = 'perfect_3_of_3';
+  } else if (hitsCount >= 2) {
+   phase = 'won';
+   outcome = 'clutch_2_of_3';
+  } else if (shibaCount >= 1) {
+   phase = 'lost';
+   outcome = 'shiba_hat_magnet';
+  } else {
+   phase = 'lost';
+   outcome = 'missed_tram';
+  }
+  const durationMs = roundStartTs > 0 ? (Date.now() - roundStartTs) : 0;
+  emitEvent('round_end', {
+   score,
+   outcome,
+   hits: hitsCount,
+   shibaBonks: shibaCount,
+   actions,
+   durationMs
+  });
+  shareDrawer.classList.remove('open');
+  copyToast.textContent = '';
+  populateSettlementCard();
+  overlay.classList.add('open');
+ }
+ function populateSettlementCard() {
+  if (!outcome) return;
+  const t = I18N[lang];
+  const info = t.outcomes[outcome];
+  resBadge.textContent = phase === 'won' ? t.badgeWon : t.badgeLost;
+  resBadge.className = 'badge-outcome ' + (phase === 'won' ? 'badge-won' : 'badge-lost');
+  resTitle.textContent = info.title;
+  resDesc.textContent = info.desc;
+  valHits.textContent = `${hitsCount} / 3`;
+  valShiba.textContent = String(shibaCount);
+  valScore.textContent = String(score);
+  throwsRecap.innerHTML = '';
+  throwsHistory.forEach((th, idx) => {
+   const chip = document.createElement('div');
+   chip.className = 'throw-chip';
+   const icon = th.kind === 'bag' ? '🎒' : (th.kind === 'shiba' ? '🐕🧢' : '💨');
+   const label = th.kind === 'bag' ? t.chipBag : (th.kind === 'shiba' ? t.chipShiba : t.chipMiss);
+   const wStr = `${th.wind >= 0 ? '➔' : '⬅'}${Math.abs(th.wind).toFixed(1)}x`;
+   const strong = document.createElement('strong');
+   strong.textContent = `#${idx + 1} ${icon}`;
+   const span = document.createElement('span');
+   span.textContent = `${label} (${wStr})`;
+   chip.appendChild(strong);
+   chip.appendChild(span);
+   throwsRecap.appendChild(chip);
+  });
+  if (inboundTicket) {
+   compareBox.classList.add('visible');
+   cmpHead.textContent = t.cmpHead;
+   const friendLbl = inboundChallengerOutcome
+    ? t.outcomes[inboundChallengerOutcome].label
+    : (lang === 'en' ? 'Same Wind Seed' : '同风向种子局');
+   cmpFriend.textContent = t.cmpFriend(friendLbl);
+   cmpYou.textContent = t.cmpYou(info.label);
+  } else {
+   compareBox.classList.remove('visible');
+  }
+ }
+ /* ---------- Replay, Challenge Friend & Switch Handlers ---------- */
+ function resetForReplay() {gameRound?.reset();
+  roundId += 1;
+  emitEvent('replay');
+  phase = 'ready';
+  actions = 0;
+  score = 0;
+  outcome = null;
+  roundStartTs = 0;
+  currentShareTicket = null;
+  windDeck = getWindDeckForRound(roundId);
+  windStage = 0;
+  currentWind = windDeck[0];
+  throwsHistory = [];
+  hitsCount = 0;
+  shibaCount = 0;
+  subState = 'idle';
+  stateTimer = 0;
+  proj = null;
+  bagSnapTimer = 0;
+  shibaTiltTimer = 0;
+  shibaCapAngle = 0;
+  windBannerTimer = 0;
+  tramClock = getInitialTramPhase(roundId);
+  overlay.classList.remove('open');
+ }
+ btnReplay.addEventListener('click', () => {
+  resetForReplay();
+ });
+ btnSwitch.addEventListener('click', () => {
+  emitEvent('request_switch', { outcome, score });
+ });
+ function generateSafeTicket() {
+  const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let s = 'cw_';
+  for (let i = 0; i < 8; i++) {
+   s += chars[Math.floor(Math.random() * chars.length)];
+  }
+  return s;
+ }
+ function buildSafeChallengeUrl(ticket) {
+  try {
+   const base = window.location.origin && window.location.origin !== 'null'
+    ? (window.location.origin + window.location.pathname)
+    : window.location.href.split('?')[0];
+   const sp = new URLSearchParams();
+   sp.set('lang', lang);
+   sp.set('c', ticket);
+   sp.set('m', selectedTaunt);
+   if (outcome && VALID_OUTCOMES.includes(outcome)) {
+    sp.set('r', outcome);
+   }
+   return `${base}?${sp.toString()}`;
+  } catch (_) {
+   return `?lang=${lang}&c=${ticket}&m=${selectedTaunt}&r=${outcome || 'clutch_2_of_3'}`;
+  }
+ }
+ function renderTauntOptions() {
+  const t = I18N[lang];
+  tauntList.innerHTML = '';
+  VALID_TAUNTS.forEach((tid) => {
+   const b = document.createElement('button');
+   b.type = 'button';
+   b.className = 'taunt-opt' + (selectedTaunt === tid ? ' active' : '');
+   b.textContent = t.taunts[tid];
+   b.addEventListener('click', () => {
+    selectedTaunt = tid;
+    renderTauntOptions();
+    drawPosterCard();
+   });
+   tauntList.appendChild(b);
+  });
+ }
+ function issueShareIfNeeded() {
+  if (!currentShareTicket) {
+   currentShareTicket = inboundTicket || generateSafeTicket();
+  }
+  emitEvent('share_create', {
+   out_c: currentShareTicket,
+   tauntId: selectedTaunt,
+   outcome,
+   score
+  });
+  return currentShareTicket;
+ }
+ btnOpenShare.addEventListener('click', () => {
+  const willOpen = !shareDrawer.classList.contains('open');
+  if (willOpen) {
+   shareDrawer.classList.add('open');
+   issueShareIfNeeded();
+   renderTauntOptions();
+   drawPosterCard();
+  } else {
+   shareDrawer.classList.remove('open');
+  }
+ });
+ btnCopyLink.addEventListener('click', () => {
+  const ticket = issueShareIfNeeded();
+  const url = buildSafeChallengeUrl(ticket);
+  const t = I18N[lang];
+  const fullText = t.shareCopyText(t.taunts[selectedTaunt], url);
+  const onCopied = () => {
+   copyToast.textContent = t.copiedOk;
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+   navigator.clipboard.writeText(fullText).then(onCopied).catch(() => fallbackCopy(fullText, onCopied));
+  } else {
+   fallbackCopy(fullText, onCopied);
+  }
+ });
+ function fallbackCopy(text, cb) {
+  try {
+   const ta = document.createElement('textarea');
+   ta.value = text;
+   ta.style.position = 'fixed';
+   ta.style.opacity = '0';
+   document.body.appendChild(ta);
+   ta.select();
+   document.execCommand('copy');
+   document.body.removeChild(ta);
+   cb();
+  } catch (_) {
+   cb();
+  }
+ }
+ function drawPosterCard() {
+  if (!outcome) return;
+  const pctx = posterCanvas.getContext('2d');
+  const pw = posterCanvas.width;
+  const ph = posterCanvas.height;
+  const t = I18N[lang];
+  const info = t.outcomes[outcome];
+  const g = pctx.createLinearGradient(0, 0, pw, ph);
+  g.addColorStop(0, '#10253c');
+  g.addColorStop(0.6, '#1f4e70');
+  g.addColorStop(1, '#2b213a');
+  pctx.fillStyle = g;
+  pctx.fillRect(0, 0, pw, ph);
+  pctx.strokeStyle = 'rgba(255,255,255,0.12)';
+  pctx.lineWidth = 2;
+  for (let i = 0; i < 5; i++) {
+   pctx.beginPath();
+   pctx.moveTo(20, 50 + i * 52);
+   pctx.quadraticCurveTo(pw * 0.5, 28 + i * 52, pw - 20, 58 + i * 52);
+   pctx.stroke();
+  }
+  pctx.strokeStyle = 'rgba(255, 209, 102, 0.55)';
+  pctx.lineWidth = 3;
+  pctx.strokeRect(12, 12, pw - 24, ph - 24);
+  pctx.fillStyle = '#ffd166';
+  pctx.font = 'bold 16px -apple-system, BlinkMacSystemFont, sans-serif';
+  pctx.fillText(`🚋 ${t.title.toUpperCase()} · DREAMYARD`, 28, 44);
+  pctx.fillStyle = '#ffffff';
+  pctx.font = '800 26px -apple-system, BlinkMacSystemFont, sans-serif';
+  pctx.fillText(info.label, 28, 84);
+  pctx.fillStyle = 'rgba(255, 93, 23, 0.9)';
+  pctx.fillRect(28, 102, 138, 34);
+  pctx.fillStyle = '#fff';
+  pctx.font = 'bold 16px -apple-system, sans-serif';
+  pctx.fillText(`🎒 ${t.lblHits}: ${hitsCount}/3`, 40, 124);
+  pctx.fillStyle = 'rgba(46, 196, 182, 0.88)';
+  pctx.fillRect(178, 102, 152, 34);
+  pctx.fillStyle = '#052522';
+  pctx.fillText(`🐕 ${t.lblShiba}: ${shibaCount}`, 190, 124);
+  pctx.fillStyle = 'rgba(255, 255, 255, 0.14)';
+  pctx.fillRect(342, 102, 148, 34);
+  pctx.fillStyle = '#ffd166';
+  pctx.fillText(`★ ${score}`, 382, 124);
+  const icons = throwsHistory.map((th, idx) => {
+   const sym = th.kind === 'bag' ? '🎒 HIT' : (th.kind === 'shiba' ? '🐕 CAP' : '💨 MISS');
+   return `#${idx + 1}: ${sym} (${th.wind >= 0 ? '→' : '←'}${Math.abs(th.wind).toFixed(1)}x)`;
+  }).join('   ');
+  pctx.fillStyle = '#cbd5e1';
+  pctx.font = '600 13.5px -apple-system, sans-serif';
+  pctx.fillText(icons, 28, 168);
+  pctx.fillStyle = 'rgba(0, 0, 0, 0.34)';
+  pctx.fillRect(28, 188, pw - 56, 52);
+  pctx.fillStyle = '#f8fafc';
+  pctx.font = 'bold 14px -apple-system, sans-serif';
+  const tauntStr = t.taunts[selectedTaunt] || '';
+  pctx.fillText(tauntStr.slice(0, 44), 40, 212);
+  if (tauntStr.length > 44) {
+   pctx.fillText(tauntStr.slice(44, 88), 40, 231);
+  }
+  const tk = currentShareTicket || inboundTicket || 'cw_seed01';
+  pctx.fillStyle = '#94a3b8';
+  pctx.font = '600 12px monospace';
+  pctx.fillText(`SAME-WIND SEED: ${tk}  |  3 THROWS CHALLENGE`, 28, 270);
+ }
+ btnDlPoster.addEventListener('click', () => {
+  const ticket = issueShareIfNeeded();
+  drawPosterCard();
+  try {
+   const link = document.createElement('a');
+   link.download = `crosswind-${ticket}.png`;
+   link.href = posterCanvas.toDataURL('image/png');
+   link.click();
+   copyToast.textContent = I18N[lang].posterSaved;
+  } catch (_) {}
+ });
+ /* ---------- Main Simulation & Canvas Rendering Loop ---------- */
+ let lastFrameTs = performance.now();
+ function update(dt, nowSec) {
+  const speedMult = 1 + windStage * 0.22;
+  scrollX = (scrollX + 54 * speedMult * dt) % 48;
+  tramClock += dt * (0.45 + windStage * 0.1);
+  tramX = 195 + Math.sin(tramClock) * 22;
+  if (bagSnapTimer > 0) bagSnapTimer = Math.max(0, bagSnapTimer - dt);
+  if (shibaTiltTimer > 0) shibaTiltTimer = Math.max(0, shibaTiltTimer - dt);
+  if (windBannerTimer > 0) windBannerTimer = Math.max(0, windBannerTimer - dt);
+  for (const wp of windParticles) {
+   wp.x += currentWind * 88 * wp.spd * dt;
+   if (wp.x > W + 50) { wp.x = -50; wp.y = 135 + Math.random() * (H - 320); }
+   if (wp.x < -50) { wp.x = W + 50; wp.y = 135 + Math.random() * (H - 320); }
+  }
+  if (subState === 'flying' && proj) {
+   proj.t += dt;
+   proj.rot += dt * 11.5 * (currentWind >= 0 ? 1 : -1);
+   if (proj.t >= proj.duration) {
+    resolveProjectileLanding();
+   }
+  } else if (subState === 'impact') {
+   stateTimer -= dt;
+   if (stateTimer <= 0) {
+    if (throwsHistory.length >= 3) {
+     subState = 'idle';
+     finishRound();
+    } else {
+     subState = 'idle';
+    }
+   }
+  }
+  for (let i = popups.length - 1; i >= 0; i--) {
+   popups[i].y -= 26 * dt;
+   popups[i].life -= dt;
+   if (popups[i].life <= 0) popups.splice(i, 1);
+  }
+  for (let i = confetti.length - 1; i >= 0; i--) {
+   const c = confetti[i];
+   c.x += (c.vx + currentWind * 25) * dt;
+   c.y += c.vy * dt;
+   c.vy += 320 * dt;
+   c.rot += 7 * dt;
+   c.life -= dt;
+   if (c.life <= 0) confetti.splice(i, 1);
+  }
+ }
+ /* ---------- Vector Art Drawing Helpers ---------- */
+ function roundRectPath(c, x, y, w, h, r) {
+  const rr = Math.min(r, w / 2, h / 2);
+  c.beginPath();
+  c.moveTo(x + rr, y);
+  c.arcTo(x + w, y, x + w, y + h, rr);
+  c.arcTo(x + w, y + h, x, y + h, rr);
+  c.arcTo(x, y + h, x, y, rr);
+  c.arcTo(x, y, x + w, y, rr);
+  c.closePath();
+ }
+ function drawRRect(c, x, y, w, h, r, fill, stroke, lw = 2) {
+  roundRectPath(c, x, y, w, h, r);
+  if (fill) { c.fillStyle = fill; c.fill(); }
+  if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
+ }
+ function drawCirc(c, x, y, r, fill, stroke, lw = 2) {
+  c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2);
+  if (fill) { c.fillStyle = fill; c.fill(); }
+  if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
+ }
+ function drawEllip(c, x, y, rx, ry, fill, stroke, lw = 2) {
+  c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2);
+  if (fill) { c.fillStyle = fill; c.fill(); }
+  if (stroke) { c.strokeStyle = stroke; c.lineWidth = lw; c.stroke(); }
+ }
+ function drawScene(nowSec) {
+  ctx.clearRect(0, 0, W, H);
+  const t = I18N[lang];
+  const skyGrad = ctx.createLinearGradient(0, 0, 0, tramY + 115);
+  skyGrad.addColorStop(0, '#163859');
+  skyGrad.addColorStop(0.55, '#3f86a8');
+  skyGrad.addColorStop(1, '#f6d8a6');
+  ctx.fillStyle = skyGrad;
+  ctx.fillRect(0, 0, W, tramY + 115);
+  drawCirc(ctx, 312, tramY - 92, 54, 'rgba(255, 232, 175, 0.28)');
+  drawCirc(ctx, 312, tramY - 92, 26, 'rgba(255, 244, 206, 0.72)');
+  ctx.fillStyle = '#2d6282';
+  ctx.beginPath();
+  ctx.moveTo(0, tramY + 38);
+  ctx.quadraticCurveTo(95, tramY - 8, 205, tramY + 26);
+  ctx.quadraticCurveTo(305, tramY + 2, W, tramY + 30);
+  ctx.lineTo(W, tramY + 85);
+  ctx.lineTo(0, tramY + 85);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = 'rgba(26, 52, 76, 0.55)';
+  for (let i = -1; i < 6; i++) {
+   const bx = ((i * 88 - scrollX * 0.55) % 528 + 528) % 528 - 88;
+   ctx.fillRect(bx, tramY - 6, 46, 52);
+   ctx.fillRect(bx + 52, tramY + 8, 28, 38);
+  }
+  const platTop = tramY + 62;
+  const platGrad = ctx.createLinearGradient(0, platTop, 0, H);
+  platGrad.addColorStop(0, '#3e4a59');
+  platGrad.addColorStop(0.14, '#2a333f');
+  platGrad.addColorStop(0.17, '#d89b3c'); // yellow safety line!
+  platGrad.addColorStop(0.185, '#475363');
+  platGrad.addColorStop(1, '#1d2530');
+  ctx.fillStyle = platGrad;
+  ctx.fillRect(0, platTop, W, H - platTop);
+  ctx.fillStyle = '#222933';
+  ctx.fillRect(0, tramY + 52, W, 18);
+  ctx.fillStyle = '#594433';
+  for (let rx = -scrollX; rx < W + 48; rx += 24) {
+   ctx.fillRect(rx, tramY + 55, 11, 13);
+  }
+  ctx.strokeStyle = '#94a3b8';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(0, tramY + 56); ctx.lineTo(W, tramY + 56);
+  ctx.moveTo(0, tramY + 66); ctx.lineTo(W, tramY + 66);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(20, 35, 52, 0.55)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(0, tramY - 102);
+  ctx.lineTo(W, tramY - 102);
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.055)';
+  ctx.lineWidth = 1.5;
+  for (let i = -3; i <= 3; i++) {
+   ctx.beginPath();
+   ctx.moveTo(W * 0.5 + i * 36, platTop + 36);
+   ctx.lineTo(W * 0.5 + i * 105, H);
+   ctx.stroke();
+  }
+  drawWindBuntingAndHud(nowSec);
+  drawSightseeingTram(nowSec);
+  drawWindLines();
+  drawLastThrowGhost();
+  if (subState === 'aiming') {
+   drawFrontAimGuide();
+  }
+  if (subState === 'flying' && proj) {
+   const d = Math.min(proj.maxD, (proj.t / proj.duration) * proj.maxD);
+   const pt = evalTrajectoryPoint(proj.offsetX, proj.power, proj.wind, d);
+   const shadowY = pouchAnchor.y + (tramY + 60 - pouchAnchor.y) * Math.min(1, d);
+   ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
+   ctx.beginPath();
+   ctx.ellipse(pt.x, shadowY, 16 * pt.scale, 5 * pt.scale, 0, 0, Math.PI * 2);
+   ctx.fill();
+   drawKeyPouch(pt.x, pt.y, pt.scale, proj.rot);
+  } else if (throwsHistory.length < 3 && phase !== 'won' && phase !== 'lost') {
+   const pullShiftX = subState === 'aiming' ? Math.max(-18, Math.min(18, (curPt.x - downPt.x) * 0.18)) : 0;
+   const pullShiftY = subState === 'aiming' ? Math.max(-18, Math.min(18, (curPt.y - downPt.y) * 0.18)) : Math.sin(nowSec * 3.4) * 3;
+   drawLaunchPad(nowSec);
+   drawKeyPouch(pouchAnchor.x + pullShiftX, pouchAnchor.y + pullShiftY, 1.0, pullShiftX * 0.015);
+  }
+  drawConfettiAndPopups();
+  drawBottomHud();
+ }
+ function drawWindBuntingAndHud(nowSec) {
+  const t = I18N[lang];
+  const ropeY = inboundTicket ? 112 : 56;
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(8, ropeY);
+  ctx.quadraticCurveTo(W * 0.5, ropeY + 11, W - 8, ropeY);
+  ctx.stroke();
+  const flagColors = ['#ff5d17', '#ffd166', '#2ec4b6', '#ff3b7f', '#38bdf8', '#ffd166', '#ff5d17'];
+  const windDir = currentWind >= 0 ? 1 : -1;
+  const windMag = Math.abs(currentWind);
+  for (let i = 0; i < 7; i++) {
+   const fx = 34 + i * 53;
+   const u = fx / W;
+   const fy = ropeY + 4 * u * (1 - u) * 11;
+   const flutter = Math.sin(nowSec * (6 + windMag * 4.2) + i * 0.9) * (2.5 + windMag * 2.2);
+   const tipX = fx + windDir * (14 + windMag * 12);
+   const tipY = fy + 13 + flutter - Math.min(8, windMag * 3.2);
+   ctx.fillStyle = flagColors[i];
+   ctx.beginPath();
+   ctx.moveTo(fx - 7, fy);
+   ctx.lineTo(fx + 7, fy);
+   ctx.lineTo(tipX, tipY);
+   ctx.closePath();
+   ctx.fill();
+  }
+  const badgeY = ropeY + 26;
+  const isGale = windMag >= 2.1;
+  const isReverse = currentWind < 0;
+  const label = isGale
+   ? (currentWind > 0 ? t.galeRight(currentWind) : t.galeLeft(currentWind))
+   : (currentWind > 0 ? t.windRight(currentWind) : t.windLeft(currentWind));
+  ctx.font = '800 13px -apple-system, BlinkMacSystemFont, sans-serif';
+  const tw = ctx.measureText(label).width;
+  const bw = tw + 28;
+  const bx = (W - bw) * 0.5;
+  roundRectPath(ctx, bx, badgeY, bw, 26, 13);
+  ctx.fillStyle = isGale
+   ? 'rgba(225, 29, 72, 0.9)'
+   : (isReverse ? 'rgba(14, 116, 144, 0.92)' : 'rgba(15, 29, 48, 0.85)');
+  ctx.fill();
+  ctx.strokeStyle = isGale ? '#fda4af' : (isReverse ? '#67e8f9' : '#ffd166');
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, W * 0.5, badgeY + 13.5);
+ }
+ function drawSightseeingTram(nowSec) {
+  const t = I18N[lang], bob = Math.sin(nowSec * 9) * 0.9;
+  ctx.save();
+  ctx.translate(tramX, tramY + bob);
+  ctx.strokeStyle = '#334155'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(-18, -68); ctx.lineTo(6, -101); ctx.stroke();
+  drawCirc(ctx, 6, -101, 3.5, '#f59e0b');
+  [-76, -34, 34, 76].forEach((wx) => {
+   drawCirc(ctx, wx, 54 - bob, 11, '#1e293b', '#94a3b8', 2);
+   const ang = (scrollX / 48) * Math.PI * 2;
+   ctx.beginPath();
+   ctx.moveTo(wx - Math.cos(ang) * 7, 54 - bob - Math.sin(ang) * 7);
+   ctx.lineTo(wx + Math.cos(ang) * 7, 54 - bob + Math.sin(ang) * 7);
+   ctx.stroke();
+  });
+  ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(-114, 46, 228, 8);
+  drawRRect(ctx, -118, -64, 236, 114, 16, '#fff5e4', '#7c2d12', 2.5);
+  ctx.save();
+  roundRectPath(ctx, -118, -64, 236, 114, 16); ctx.clip();
+  ctx.fillStyle = '#c83333'; ctx.fillRect(-120, 10, 240, 44);
+  ctx.fillStyle = '#f2b705'; ctx.fillRect(-120, 7, 240, 5);
+  ctx.restore();
+  drawRRect(ctx, -106, -74, 212, 16, 8, '#8b2626');
+  drawRRect(ctx, -64, -72, 128, 13, 5, '#1e293b');
+  ctx.fillStyle = '#ffd166'; ctx.font = '800 8.5px -apple-system, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(t.tramLine, 0, -65.5);
+  drawRRect(ctx, -104, -44, 34, 44, 6, '#1e3a52', '#b45309', 2);
+  drawRRect(ctx, -58, -46, 68, 48, 7, '#122638', '#b45309', 2.2);
+  drawRRect(ctx, 16, -46, 66, 48, 7, '#122638', '#b45309', 2.2);
+  drawRRect(ctx, 88, -42, 20, 40, 5, '#254763');
+  drawCirc(ctx, 113, 28, 5, '#fde047');
+  const fx = -24, isHitAnim = bagSnapTimer > 0;
+  drawRRect(ctx, fx - 18, -20, 36, 22, 8, '#2ec4b6');
+  drawCirc(ctx, fx, -29, 11, '#fed7aa');
+  ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(fx, -33, 10.5, Math.PI, Math.PI * 2); ctx.fill();
+  if (isHitAnim) {
+   ctx.lineWidth = 2; ctx.strokeStyle = '#0f172a';
+   ctx.beginPath(); ctx.arc(fx - 4, -29, 2.5, Math.PI, 0); ctx.moveTo(fx + 1.5, -29); ctx.arc(fx + 4, -29, 2.5, Math.PI, 0); ctx.stroke();
+   ctx.fillStyle = '#e11d48'; ctx.beginPath(); ctx.arc(fx, -25, 4, 0, Math.PI); ctx.fill();
+   drawCirc(ctx, fx - 24, -24, 6, '#fed7aa');
+   drawRRect(ctx, fx - 26, -33, 4.5, 8, 2, '#fed7aa');
+  } else {
+   drawCirc(ctx, fx - 4, -29, 1.7, '#0f172a');
+   drawCirc(ctx, fx + 4, -29, 1.7, '#0f172a');
+   drawEllip(ctx, fx, -24.5, 3.2, 2.4, '#9f1239');
+   const wave = Math.sin(nowSec * 8) * 5;
+   ctx.strokeStyle = '#fed7aa'; ctx.lineWidth = 4.5; ctx.lineCap = 'round';
+   ctx.beginPath(); ctx.moveTo(fx - 15, -16); ctx.lineTo(fx - 25, -28 + wave); ctx.stroke();
+  }
+  const bagY = 8;
+  if (!isHitAnim && throwsHistory.length < 3) {
+   const pulse = 0.5 + 0.5 * Math.sin(nowSec * 5);
+   drawEllip(ctx, fx, bagY - 4, 29 + pulse * 3, 13 + pulse * 2, null, `rgba(255, 209, 102, ${0.35 + pulse * 0.4})`, 2);
+  }
+  drawRRect(ctx, fx - 25, bagY - 5, 50, 32, 10, '#ff5a00', '#fff3b0', 2);
+  drawRRect(ctx, fx - 16, bagY + 8, 32, 13, 5, '#e04800');
+  if (isHitAnim) {
+   drawRRect(ctx, fx - 24, bagY - 10, 48, 13, 6, '#ff7b00');
+   ctx.fillStyle = '#ffd166'; ctx.fillRect(fx - 5, bagY - 4, 10, 6);
+  } else {
+   drawEllip(ctx, fx, bagY - 5, 23, 8.5, '#290d02', '#ffd166', 2.5);
+   drawCirc(ctx, fx - 23, bagY - 4, 4.5, '#fed7aa');
+   drawCirc(ctx, fx + 23, bagY - 4, 4.5, '#fed7aa');
+  }
+  drawSpeechBubble(ctx, fx - 8, -55, isHitAnim ? t.friendHit : t.friendCall, isHitAnim ? '#2ec4b6' : '#ffffff', isHitAnim ? '#042f2e' : '#0f172a', fx - 4, -42);
+  const sx = 46, isBonked = shibaTiltTimer > 0, shibaShake = isBonked ? Math.sin(nowSec * 36) * 2 : 0;
+  ctx.save();
+  ctx.translate(sx + shibaShake, -10);
+  ctx.fillStyle = '#e5943c'; ctx.beginPath();
+  ctx.moveTo(-13, -10); ctx.lineTo(-17, -26); ctx.lineTo(-4, -17);
+  ctx.moveTo(13, -10); ctx.lineTo(17, -26); ctx.lineTo(4, -17);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fff3df'; ctx.beginPath();
+  ctx.moveTo(-12, -12); ctx.lineTo(-14.5, -22); ctx.lineTo(-6, -16);
+  ctx.moveTo(12, -12); ctx.lineTo(14.5, -22); ctx.lineTo(6, -16);
+  ctx.closePath(); ctx.fill();
+  drawEllip(ctx, 0, -8, 15, 13, '#eb9a42');
+  drawEllip(ctx, -6, -4, 7.5, 6.5, '#fff8eb');
+  drawEllip(ctx, 6, -4, 7.5, 6.5, '#fff8eb');
+  drawEllip(ctx, 0, -3, 6, 6, '#fff8eb');
+  drawCirc(ctx, -5, -13.5, 2, '#fff8eb');
+  drawCirc(ctx, 5, -13.5, 2, '#fff8eb');
+  if (isBonked) {
+   ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2; ctx.beginPath();
+   ctx.moveTo(-8, -11); ctx.lineTo(-4, -8.5); ctx.lineTo(-8, -6);
+   ctx.moveTo(8, -11); ctx.lineTo(4, -8.5); ctx.lineTo(8, -6);
+   ctx.stroke();
+  } else {
+   drawCirc(ctx, -5.5, -9, 2, '#1e293b');
+   drawCirc(ctx, 5.5, -9, 2, '#1e293b');
+  }
+  drawEllip(ctx, 0, -5, 2.6, 1.9, '#0f172a');
+  if (isBonked) { ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(0, -1, 2.6, 0, Math.PI); ctx.fill(); }
+  drawEllip(ctx, -9, 10, 5, 3.8, '#fff8eb');
+  drawEllip(ctx, 9, 10, 5, 3.8, '#fff8eb');
+  ctx.save();
+  ctx.translate(0, -19);
+  if (isBonked) {
+   ctx.rotate(shibaCapAngle);
+   ctx.translate(shibaCapAngle * 10, -3);
+  }
+  ctx.fillStyle = '#1e293b';
+  ctx.beginPath();
+  ctx.ellipse(3, 2, 14, 3.5, -0.08, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#475569';
+  ctx.beginPath();
+  ctx.ellipse(-1, -2, 13.5, 7, -0.08, Math.PI, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(-14, -3, 26, 4);
+  ctx.fillStyle = '#ffd166';
+  ctx.beginPath();
+  ctx.arc(-1, -8.5, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+  ctx.restore(); // end Shiba local
+  if (isBonked) {
+   drawSpeechBubble(ctx, sx + 12, -56, t.shibaHit, '#ffd166', '#1e293b', sx + 4, -38);
+  }
+  ctx.restore(); // end Tram local
+ }
+ function drawSpeechBubble(c, bx, by, text, bg, fg, tailToX, tailToY) {
+  c.save();
+  c.font = '800 11.5px -apple-system, BlinkMacSystemFont, sans-serif';
+  const w = c.measureText(text).width + 16;
+  const h = 22;
+  const x = bx - w * 0.5;
+  const y = by - h * 0.5;
+  c.fillStyle = bg;
+  c.beginPath();
+  c.moveTo(bx - 4, y + h - 1);
+  c.lineTo(tailToX, tailToY);
+  c.lineTo(bx + 5, y + h - 1);
+  c.closePath();
+  c.fill();
+  roundRectPath(c, x, y, w, h, 9);
+  c.fillStyle = bg;
+  c.fill();
+  c.strokeStyle = 'rgba(15, 23, 42, 0.25)';
+  c.lineWidth = 1.2;
+  c.stroke();
+  c.fillStyle = fg;
+  c.textAlign = 'center';
+  c.textBaseline = 'middle';
+  c.fillText(text, bx, by + 0.5);
+  c.restore();
+ }
+ function drawWindLines() {
+  const dir = currentWind >= 0 ? 1 : -1;
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (const wp of windParticles) {
+   ctx.strokeStyle = `rgba(255, 255, 255, ${wp.alpha})`;
+   ctx.lineWidth = Math.abs(currentWind) >= 2.0 ? 2.2 : 1.5;
+   ctx.beginPath();
+   ctx.moveTo(wp.x, wp.y);
+   ctx.quadraticCurveTo(
+    wp.x + dir * wp.len * 0.5,
+    wp.y - 4,
+    wp.x + dir * wp.len,
+    wp.y
+   );
+   ctx.stroke();
+  }
+  ctx.restore();
+ }
+ function drawLastThrowGhost() {
+  if (throwsHistory.length === 0) return;
+  const last = throwsHistory[throwsHistory.length - 1];
+  if (!last || !last.curve || last.curve.length < 2) return;
+  ctx.save();
+  ctx.setLineDash([6, 6]);
+  ctx.strokeStyle = last.kind === 'bag'
+   ? 'rgba(94, 242, 227, 0.52)'
+   : 'rgba(255, 190, 118, 0.62)';
+  ctx.lineWidth = 2.6;
+  ctx.beginPath();
+  ctx.moveTo(last.curve[0].x, last.curve[0].y);
+  for (let i = 1; i < last.curve.length; i++) {
+   ctx.lineTo(last.curve[i].x, last.curve[i].y);
+  }
+  ctx.stroke();
+  ctx.setLineDash([]);
+  const end = last.curve[last.curve.length - 1];
+  ctx.fillStyle = last.kind === 'bag' ? '#2ec4b6' : '#ff9b6a';
+  ctx.beginPath();
+  ctx.arc(end.x, end.y, 5.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#0f172a';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+  if (last.kind !== 'bag') {
+   const noWindEndX = end.x - last.windDir * last.driftPx;
+   ctx.strokeStyle = 'rgba(255, 209, 102, 0.72)';
+   ctx.lineWidth = 1.8;
+   ctx.beginPath();
+   ctx.moveTo(noWindEndX, end.y + 11);
+   ctx.lineTo(end.x, end.y + 11);
+   ctx.stroke();
+   ctx.font = '700 10px -apple-system, sans-serif';
+   ctx.fillStyle = '#ffd166';
+   ctx.textAlign = 'center';
+   ctx.fillText(
+    `${last.windDir > 0 ? '+' : '-'}${last.driftPx}px wind`,
+    (noWindEndX + end.x) * 0.5,
+    end.y + 22
+   );
+  }
+  if (throwsHistory.length < 3 && phase === 'playing') {
+   const t = I18N[lang];
+   let msg = '';
+   if (last.kind === 'bag') {
+    msg = t.ghostHitNote(last.driftPx, last.windDir);
+   } else if (last.kind === 'short') {
+    msg = t.ghostShortNote(last.driftPx, last.windDir);
+   } else if (last.kind === 'high') {
+    msg = t.ghostHighNote(last.driftPx, last.windDir);
+   } else if (last.windDir > 0) {
+    msg = t.ghostDriftRight(last.driftPx, last.missPx);
+   } else {
+    msg = t.ghostDriftLeft(last.driftPx, last.missPx);
+   }
+   const barY = pouchAnchor.y - 98;
+   roundRectPath(ctx, 14, barY, W - 28, 28, 9);
+   ctx.fillStyle = 'rgba(12, 24, 40, 0.84)';
+   ctx.fill();
+   ctx.strokeStyle = last.kind === 'bag' ? 'rgba(46, 196, 182, 0.6)' : 'rgba(255, 155, 106, 0.65)';
+   ctx.lineWidth = 1.3;
+   ctx.stroke();
+   ctx.fillStyle = '#f8fafc';
+   ctx.font = '700 10.8px -apple-system, BlinkMacSystemFont, sans-serif';
+   ctx.textAlign = 'center';
+   ctx.textBaseline = 'middle';
+   ctx.fillText(msg, W * 0.5, barY + 14.5, W - 40);
+  }
+  ctx.restore();
+ }
+ function drawFrontAimGuide() {
+  const t = I18N[lang];
+  const { offsetX, power } = aimVec;
+  const expectedDrift = Math.round(0.5 * Math.abs(currentWind) * WIND_UNIT_PX);
+  ctx.save();
+  const segs = 6;
+  const frontLimit = 0.26;
+  const pts = [];
+  for (let i = 0; i <= segs; i++) {
+   const d = (i / segs) * frontLimit;
+   const pNoWind = evalTrajectoryPoint(offsetX, power, 0, d);
+   pts.push(pNoWind);
+  }
+  for (let i = 1; i < pts.length; i++) {
+   const r = 4.6 - i * 0.35;
+   const inSweetPower = power >= 0.55 && power <= 1.14;
+   ctx.fillStyle = inSweetPower ? '#ffd166' : '#fb7185';
+   ctx.beginPath();
+   ctx.arc(pts[i].x, pts[i].y, Math.max(2, r), 0, Math.PI * 2);
+   ctx.fill();
+  }
+  const tip = pts[pts.length - 1];
+  const prev = pts[pts.length - 2];
+  const ang = Math.atan2(tip.y - prev.y, tip.x - prev.x);
+  ctx.translate(tip.x, tip.y);
+  ctx.rotate(ang);
+  ctx.fillStyle = (power >= 0.55 && power <= 1.14) ? '#ffd166' : '#fb7185';
+  ctx.beginPath();
+  ctx.moveTo(8, 0);
+  ctx.lineTo(-5, -6);
+  ctx.lineTo(-5, 6);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+  ctx.save();
+  const windHint = currentWind >= 0 ? t.aimPushRight(expectedDrift) : t.aimPushLeft(expectedDrift);
+  const pct = Math.round(Math.min(125, Math.max(30, ((power - 0.35) / 0.85) * 100)));
+  const pwrStr = t.powerTag(pct);
+  const tagText = `${windHint} · ${pwrStr}`;
+  const tx = Math.max(88, Math.min(W - 88, tip.x));
+  const ty = Math.max(150, tip.y - 22);
+  ctx.font = '800 11px -apple-system, sans-serif';
+  const tw = ctx.measureText(tagText).width + 18;
+  roundRectPath(ctx, tx - tw * 0.5, ty - 12, tw, 23, 8);
+  ctx.fillStyle = 'rgba(12, 25, 42, 0.9)';
+  ctx.fill();
+  ctx.strokeStyle = (power >= 0.55 && power <= 1.14) ? '#ffd166' : '#fb7185';
+  ctx.lineWidth = 1.4;
+  ctx.stroke();
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(tagText, tx, ty - 0.5);
+  ctx.restore();
+ }
+ function drawLaunchPad(nowSec) {
+  const t = I18N[lang];
+  ctx.save();
+  const pulse = 0.5 + 0.5 * Math.sin(nowSec * 3.8);
+  ctx.strokeStyle = subState === 'aiming'
+   ? 'rgba(255, 209, 102, 0.8)'
+   : `rgba(255, 255, 255, ${0.22 + pulse * 0.22})`;
+  ctx.lineWidth = 2;
+  ctx.setLineDash([6, 5]);
+  ctx.beginPath();
+  ctx.arc(pouchAnchor.x, pouchAnchor.y, 44 + pulse * 3, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  if (throwsHistory.length === 0 && subState !== 'aiming') {
+   const anim = (nowSec * 0.95) % 1;
+   const gx = pouchAnchor.x - anim * 42;
+   const gy = pouchAnchor.y - 16 - anim * 64;
+   ctx.strokeStyle = 'rgba(255, 209, 102, 0.55)';
+   ctx.lineWidth = 2.5;
+   ctx.setLineDash([5, 5]);
+   ctx.beginPath();
+   ctx.moveTo(pouchAnchor.x, pouchAnchor.y - 26);
+   ctx.lineTo(pouchAnchor.x - 46, pouchAnchor.y - 96);
+   ctx.stroke();
+   ctx.setLineDash([]);
+   ctx.fillStyle = `rgba(255, 209, 102, ${1 - anim * 0.7})`;
+   ctx.beginPath();
+   ctx.arc(gx, gy, 7, 0, Math.PI * 2);
+   ctx.fill();
+   const py = pouchAnchor.y - 102;
+   roundRectPath(ctx, 28, py, W - 56, 40, 12);
+   ctx.fillStyle = 'rgba(12, 24, 40, 0.84)';
+   ctx.fill();
+   ctx.strokeStyle = 'rgba(255, 209, 102, 0.45)';
+   ctx.lineWidth = 1.2;
+   ctx.stroke();
+   ctx.fillStyle = '#ffd166';
+   ctx.font = '800 12.5px -apple-system, BlinkMacSystemFont, sans-serif';
+   ctx.textAlign = 'center';
+   ctx.fillText(t.dragPrompt, W * 0.5, py + 15);
+   ctx.fillStyle = '#cbd5e1';
+   ctx.font = '600 10.5px -apple-system, sans-serif';
+   ctx.fillText(t.dragSub, W * 0.5, py + 31);
+  }
+  ctx.restore();
+ }
+ function drawKeyPouch(x, y, scale, rot) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(scale, scale);
+  ctx.rotate(rot);
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath();
+  ctx.arc(0, -16, 10, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#f59e0b';
+  ctx.save();
+  ctx.translate(10, -10);
+  ctx.rotate(0.38);
+  ctx.fillRect(-2, 0, 4, 20);
+  ctx.fillRect(2, 13, 4, 3);
+  ctx.fillRect(2, 17, 5, 3);
+  ctx.restore();
+  ctx.fillStyle = '#e2e8f0';
+  ctx.save();
+  ctx.translate(-10, -10);
+  ctx.rotate(-0.32);
+  ctx.fillRect(-2, 0, 4, 18);
+  ctx.fillRect(-5, 13, 3, 4);
+  ctx.restore();
+  roundRectPath(ctx, -15, -8, 30, 34, 9);
+  ctx.fillStyle = '#ff5d17';
+  ctx.fill();
+  ctx.strokeStyle = '#fff3b0';
+  ctx.lineWidth = 2.2;
+  ctx.stroke();
+  ctx.fillStyle = '#fff3b0';
+  ctx.beginPath();
+  ctx.arc(0, 4, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillRect(-1.8, 8, 3.6, 11);
+  ctx.fillRect(1.5, 14, 3.5, 2.5);
+  ctx.restore();
+ }
+ function drawConfettiAndPopups() {
+  for (const c of confetti) {
+   ctx.save();
+   ctx.translate(c.x, c.y);
+   ctx.rotate(c.rot);
+   ctx.fillStyle = c.color;
+   ctx.globalAlpha = Math.max(0, Math.min(1, c.life));
+   ctx.fillRect(-c.size * 0.5, -c.size * 0.5, c.size, c.size * 0.65);
+   ctx.restore();
+  }
+  for (const p of popups) {
+   ctx.save();
+   ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 1.2));
+   ctx.font = '900 15px -apple-system, BlinkMacSystemFont, sans-serif';
+   ctx.textAlign = 'center';
+   ctx.strokeStyle = 'rgba(10, 20, 34, 0.9)';
+   ctx.lineWidth = 4;
+   ctx.strokeText(p.text, p.x, p.y);
+   ctx.fillStyle = p.color;
+   ctx.fillText(p.text, p.x, p.y);
+   ctx.restore();
+  }
+  if (windBannerTimer > 0) {
+   ctx.save();
+   const alpha = Math.min(1, windBannerTimer * 1.6);
+   ctx.globalAlpha = alpha;
+   const by = tramY + 84;
+   roundRectPath(ctx, 52, by, W - 104, 34, 17);
+   ctx.fillStyle = 'rgba(14, 116, 144, 0.95)';
+   ctx.fill();
+   ctx.strokeStyle = '#ffd166';
+   ctx.lineWidth = 2;
+   ctx.stroke();
+   ctx.fillStyle = '#ffffff';
+   ctx.font = '900 14px -apple-system, sans-serif';
+   ctx.textAlign = 'center';
+   ctx.textBaseline = 'middle';
+   ctx.fillText(windBannerText, W * 0.5, by + 17.5);
+   ctx.restore();
+  }
+ }
+ function drawBottomHud() {
+  const t = I18N[lang];
+  const y = H - 36;
+  ctx.save();
+  roundRectPath(ctx, 22, y - 16, W - 44, 32, 16);
+  ctx.fillStyle = 'rgba(10, 21, 36, 0.78)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  const curIdx = Math.min(3, throwsHistory.length + 1);
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '800 12px -apple-system, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(t.throwCount(curIdx), 38, y + 0.5);
+  for (let i = 0; i < 3; i++) {
+   const dx = W * 0.5 + (i - 1) * 24;
+   const th = throwsHistory[i];
+   ctx.beginPath();
+   ctx.arc(dx, y, 7.5, 0, Math.PI * 2);
+   if (!th) {
+    ctx.fillStyle = i === throwsHistory.length ? 'rgba(255, 209, 102, 0.35)' : 'rgba(255,255,255,0.12)';
+    ctx.fill();
+    ctx.strokeStyle = i === throwsHistory.length ? '#ffd166' : 'rgba(255,255,255,0.25)';
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+   } else if (th.kind === 'bag') {
+    ctx.fillStyle = '#2ec4b6';
+    ctx.fill();
+   } else if (th.kind === 'shiba') {
+    ctx.fillStyle = '#ff9b6a';
+    ctx.fill();
+   } else {
+    ctx.fillStyle = '#64748b';
+    ctx.fill();
+   }
+  }
+  ctx.fillStyle = '#ffd166';
+  ctx.textAlign = 'right';
+  ctx.fillText(`★ ${score}`, W - 38, y + 0.5);
+  ctx.restore();
+ }
+ function frame(ts) {
+  const dt = Math.min(0.05, Math.max(0.001, (ts - lastFrameTs) / 1000));
+  lastFrameTs = ts;
+  const nowSec = ts / 1000;
+  update(dt, nowSec);
+  drawScene(nowSec);
+  requestAnimationFrame(frame);
+ }
+ /* ---------- Boot ---------- */
+ applyLangUI();
+ emitEvent('ready');
+ requestAnimationFrame(frame);
+})();
+window.addEventListener('DOMContentLoaded', () => window.Dreamyard?.ready(), {once: true});
+</script>
+</body>
+</html>
