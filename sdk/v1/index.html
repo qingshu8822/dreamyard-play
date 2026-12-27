@@ -869,24 +869,45 @@ function connectGame({frame, level, valid, maxLevel, current, record, challenge,
 
   // Compare-and-write in one IndexedDB transaction. No network or crypto awaits
   // inside the transaction. Another tab may refresh while this tab downloads.
-  function transaction(scope, write, fn) {
+  function transaction(scope, write, fn, retry = true) {
     return new Promise((resolve, reject) => {
       const request = indexedDB.open('dreamyard-distribution-v1', 1);
       request.onupgradeneeded = () => request.result.createObjectStore('packages');
       request.onerror = () => reject(request.error);
       request.onsuccess = () => {
         const db = request.result;
-        const tx = db.transaction('packages', write ? 'readwrite' : 'readonly');
-        db.close();
-        const store = tx.objectStore('packages');
-        let result, failure;
-        tx.oncomplete = () => resolve(result instanceof IDBRequest ? result.result : result);
-        tx.onabort = () => reject(failure || tx.error || new Error('本地缓存更新失败'));
-        const read = store.get([scope, 'catalog']);
-        read.onsuccess = () => {
-          try { result = fn(read.result, store); }
-          catch (error) { failure = error; tx.abort(); }
-        };
+        let tx, result, failure;
+        try {
+          tx = db.transaction('packages', write ? 'readwrite' : 'readonly');
+          const store = tx.objectStore('packages');
+          tx.oncomplete = () => {
+            db.close();
+            resolve(result instanceof IDBRequest ? result.result : result);
+          };
+          tx.onabort = () => {
+            db.close();
+            if (failure || tx.error) return reject(failure || tx.error);
+            // A mobile WebView may interrupt a transaction without reporting an error.
+            // Retry once on a new connection, repeating the catalog checks, never the fetch.
+            if (!retry) return reject(new Error('本地缓存操作中断'));
+            const reopen = () => {
+              if (document.hidden) return;
+              document.removeEventListener('visibilitychange', reopen);
+              resolve(transaction(scope, write, fn, false));
+            };
+            if (document.hidden) document.addEventListener('visibilitychange', reopen);
+            else reopen();
+          };
+          const read = store.get([scope, 'catalog']);
+          read.onsuccess = () => {
+            try { result = fn(read.result, store); }
+            catch (error) { failure = error; tx.abort(); }
+          };
+        } catch (error) {
+          failure = error;
+          db.close();
+          reject(error);
+        }
       };
     });
   }
